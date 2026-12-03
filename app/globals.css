@@ -4,35 +4,35 @@
 
 @layer base {
   :root {
-    --background: 40 56% 95%;
-    --foreground: 215 48% 16%;
-    --card: 42 70% 98%;
-    --card-foreground: 215 48% 16%;
-    --primary: 215 62% 18%;
-    --primary-foreground: 40 56% 97%;
-    --muted: 40 36% 91%;
-    --muted-foreground: 215 16% 32%;
-    --accent: 42 72% 86%;
-    --accent-foreground: 215 48% 16%;
-    --border: 38 28% 76%;
-    --input: 38 28% 76%;
-    --ring: 42 42% 40%;
+    --background: 40 24% 97%;
+    --foreground: 216 48% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 216 48% 14%;
+    --primary: 215 60% 19%;
+    --primary-foreground: 40 40% 98%;
+    --muted: 40 20% 94%;
+    --muted-foreground: 216 14% 38%;
+    --accent: 41 52% 93%;
+    --accent-foreground: 216 48% 14%;
+    --border: 34 16% 86%;
+    --input: 216 16% 82%;
+    --ring: 41 50% 47%;
   }
 
   .dark {
-    --background: 222 40% 8%;
-    --foreground: 40 30% 96%;
-    --card: 222 32% 12%;
-    --card-foreground: 40 30% 96%;
-    --primary: 42 55% 62%;
-    --primary-foreground: 222 40% 8%;
-    --muted: 222 24% 18%;
-    --muted-foreground: 40 16% 78%;
-    --accent: 222 24% 20%;
-    --accent-foreground: 40 30% 96%;
-    --border: 222 18% 24%;
-    --input: 222 18% 24%;
-    --ring: 42 55% 62%;
+    --background: 220 42% 7%;
+    --foreground: 40 25% 95%;
+    --card: 219 36% 11%;
+    --card-foreground: 40 25% 95%;
+    --primary: 42 52% 62%;
+    --primary-foreground: 220 42% 8%;
+    --muted: 219 28% 16%;
+    --muted-foreground: 40 10% 72%;
+    --accent: 219 26% 19%;
+    --accent-foreground: 40 25% 95%;
+    --border: 219 22% 21%;
+    --input: 219 20% 26%;
+    --ring: 42 52% 62%;
   }
 
   .midnight {
@@ -51,18 +51,35 @@
     --ring: 282 72% 68%;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    background-color: #f6efe0;
-    background-image: linear-gradient(180deg, #fff8ec 0%, #f3e6cf 100%);
+    background-color: hsl(var(--background));
+    background-image:
+      radial-gradient(1200px 520px at 100% -10%, rgba(184, 150, 62, 0.08), transparent 60%),
+      radial-gradient(900px 480px at -10% 0%, rgba(19, 41, 75, 0.07), transparent 60%),
+      linear-gradient(180deg, #fbfaf7 0%, #f3f1ec 100%);
     background-attachment: fixed;
     color: hsl(var(--foreground));
+    font-feature-settings: "cv11", "ss01", "ss03";
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(1100px 500px at 100% -10%, rgba(184, 150, 62, 0.10), transparent 60%),
+      radial-gradient(900px 480px at -10% 0%, rgba(30, 58, 102, 0.45), transparent 60%),
+      linear-gradient(180deg, #0b1424 0%, #070d18 100%);
   }
 
   .midnight body {
     background-color: #14081f;
     background-image:
-      radial-gradient(circle at 50% 46%, rgba(255, 248, 232, 0.72) 0, rgba(255, 248, 232, 0.28) 180px, transparent 460px),
+      radial-gradient(circle at 50% 46%, rgba(255, 248, 232, 0.18) 0, rgba(255, 248, 232, 0.06) 180px, transparent 460px),
       linear-gradient(165deg, #2a0a4a 0%, #12081c 42%, #3a1468 100%);
   }
 
@@ -70,24 +87,67 @@
     content: "";
     position: fixed;
     left: 50%;
-    top: 46%;
+    top: 50%;
     z-index: 0;
-    width: min(78vw, 560px);
-    height: min(78vw, 560px);
+    width: min(70vw, 520px);
+    height: min(70vw, 520px);
     transform: translate(-50%, -50%);
     background: url("/sma-logo.jpg") center / contain no-repeat;
-    opacity: 0.22;
+    opacity: 0.045;
+    filter: grayscale(0.3);
     pointer-events: none;
   }
 
+  .dark body::before {
+    opacity: 0.05;
+  }
+
   .midnight body::before {
-    opacity: 0.72;
-    filter: drop-shadow(0 0 18px rgba(255, 248, 232, 0.85));
+    opacity: 0.22;
+    filter: drop-shadow(0 0 18px rgba(255, 248, 232, 0.5));
   }
 
   body > * {
     position: relative;
     z-index: 1;
+  }
+
+  /* Headings use the display face; the official printed form keeps its own look. */
+  :where(h1, h2, h3):not(.official-form *) {
+    font-family: var(--font-display), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  .official-form {
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  ::selection {
+    background: rgba(184, 150, 62, 0.28);
+    color: inherit;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role="tab"],
+  [role="button"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.7);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
   }
 
   a[href],
@@ -122,9 +182,93 @@
   input[type="radio"] {
     accent-color: #16a34a;
   }
+
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    border: 0;
+    border-radius: 9999px;
+    background: #13294b;
+    color: #fff;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 180ms ease;
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    background: #1e3a66;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  tbody tr:not(.official-form *) {
+    transition: background-color 150ms ease;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(19, 41, 75, 0.18);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(19, 41, 75, 0.32);
+    background-clip: padding-box;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    background-clip: padding-box;
+  }
+}
+
+@layer components {
+  /* Gold hairline under the navy header, with a slow sheen. */
+  .gold-rule {
+    background-image: linear-gradient(90deg, #8f7230 0%, #b8963e 20%, #ecd7a0 40%, #b8963e 60%, #8f7230 80%, #b8963e 100%);
+    background-size: 200% 100%;
+  }
+
+  .navy-surface {
+    background-color: #13294b;
+    background-image:
+      radial-gradient(600px 200px at 85% -40%, rgba(217, 190, 120, 0.22), transparent 70%),
+      linear-gradient(120deg, #0b1b33 0%, #13294b 45%, #1e3a66 100%);
+  }
+
+  /* Children fade up one after another. */
+  .stagger > * {
+    animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .stagger > *:nth-child(1) { animation-delay: 40ms; }
+  .stagger > *:nth-child(2) { animation-delay: 110ms; }
+  .stagger > *:nth-child(3) { animation-delay: 180ms; }
+  .stagger > *:nth-child(4) { animation-delay: 250ms; }
+  .stagger > *:nth-child(5) { animation-delay: 320ms; }
+  .stagger > *:nth-child(6) { animation-delay: 390ms; }
+  .stagger > *:nth-child(n + 7) { animation-delay: 440ms; }
 }
 
 @layer utilities {
+  /* Polished cards and panels everywhere they already use the card surface. */
+  .rounded-3xl.bg-card,
+  .rounded-2xl.bg-card {
+    transition: box-shadow 220ms ease, transform 220ms ease;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
   .midnight .bg-white,
   .midnight .bg-card {
     background-color: hsl(var(--card) / 0.62);
@@ -156,6 +300,17 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @media (max-width: 767px) {
   .official-form .official-sheet {
     min-width: 0 !important;
@@ -172,11 +327,21 @@
 }
 
 @media print {
+  body {
+    background: #fff !important;
+  }
+
   body::before {
     display: none !important;
   }
 
   .hse-instructions {
     break-before: page;
+  }
+
+  .stagger > *,
+  .animate-rise,
+  .animate-fade-in {
+    animation: none !important;
   }
 }

@@ -81,15 +81,15 @@ export default async function SubmissionsPage({
               from: searchParams.from,
               to: searchParams.to,
             })}
-            className="rounded border px-3 py-1 hover:bg-muted"
+            className="rounded-full border border-border bg-card px-3.5 py-1.5 font-medium shadow-sm hover:-translate-y-px hover:border-sma-gold/60 hover:bg-accent"
           >
             {label}
           </Link>
         ))}
       </div>
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      <div className="overflow-x-auto rounded-2xl border border-border/80 bg-card shadow-md">
         <table className="w-full text-sm">
-          <thead className="bg-muted text-left">
+          <thead className="bg-muted/70 text-left text-xs uppercase tracking-[0.1em] text-muted-foreground">
             <tr>
               <th className="p-3">Ref</th>
               <th className="p-3">Company</th>
@@ -101,8 +101,8 @@ export default async function SubmissionsPage({
           </thead>
           <tbody>
             {(rows ?? []).map((s) => (
-              <tr key={s.id} className="border-t">
-                <td className="p-3 font-medium">{s.ref_no}</td>
+              <tr key={s.id} className="border-t border-border/70 hover:bg-accent/40">
+                <td className="p-3 font-semibold text-foreground">{s.ref_no}</td>
                 <td className="p-3">{s.company_name}</td>
                 <td className="p-3">{s.building}</td>
                 <td className="p-3">{format(new Date(s.created_at), "dd MMM yyyy")}</td>
@@ -110,10 +110,10 @@ export default async function SubmissionsPage({
                   <StatusBadge status={s.status} urgent={s.type === "ptw_emergency"} />
                 </td>
                 <td className="p-3">
-                  <Link href={`/admin/submissions/${s.id}`} className="underline">
+                  <Link href={`/admin/submissions/${s.id}`} className="font-semibold text-sma-navy underline-offset-4 hover:text-sma-gold hover:underline dark:text-sma-gold-light">
                     Open
                   </Link>
-                  <a href={`/api/pdf/${s.ref_no}`} className="ml-2 text-xs underline">PDF</a>
+                  <a href={`/api/pdf/${s.ref_no}`} className="ml-3 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground hover:bg-sma-navy hover:text-white">PDF</a>
                 </td>
               </tr>
             ))}

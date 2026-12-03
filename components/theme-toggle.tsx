@@ -32,7 +32,7 @@ export function ThemeToggle({ tone = "onDark" }: { tone?: "onDark" | "onLight" }
     setTheme(next);
   }
 
-  const shell = tone === "onDark" ? "border-white/25 bg-white/10" : "border-border bg-card";
+  const shell = tone === "onDark" ? "border-white/20 bg-white/10 backdrop-blur" : "border-border bg-card shadow-sm";
 
   return (
     <div className={`inline-flex rounded-full border p-0.5 text-[11px] font-semibold ${shell}`} role="tablist" aria-label="Theme">
@@ -45,7 +45,7 @@ export function ThemeToggle({ tone = "onDark" }: { tone?: "onDark" | "onLight" }
             role="tab"
             aria-selected={active}
             onClick={() => choose(option.id)}
-            className={`rounded-full px-2.5 py-1 ${active ? "bg-[#B8963E] text-[#13294B]" : tone === "onDark" ? "text-white" : "text-foreground"}`}
+            className={`rounded-full px-2.5 py-1 ${active ? "bg-gradient-to-b from-[#D9BE78] to-[#B8963E] text-[#0B1B33] shadow-[0_2px_8px_-2px_rgba(184,150,62,0.7)]" : tone === "onDark" ? "text-white/85 hover:text-white" : "text-foreground/80 hover:text-foreground"}`}
           >
             {option.label}
           </button>

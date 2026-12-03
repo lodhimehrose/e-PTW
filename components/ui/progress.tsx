@@ -6,9 +6,9 @@ const Progress = React.forwardRef<
   React.ElementRef<typeof ProgressPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root>
 >(({ className, value, ...props }, ref) => (
-  <ProgressPrimitive.Root ref={ref} className={cn("relative h-2 w-full overflow-hidden rounded-full bg-sma-grey", className)} {...props}>
+  <ProgressPrimitive.Root ref={ref} className={cn("relative h-2 w-full overflow-hidden rounded-full bg-sma-grey shadow-[inset_0_1px_2px_rgba(11,27,51,0.08)] dark:bg-white/10", className)} {...props}>
     <ProgressPrimitive.Indicator
-      className="h-full w-full flex-1 bg-sma-gold transition-all"
+      className="gold-rule h-full w-full flex-1 animate-shimmer rounded-full transition-transform duration-700 ease-out"
       style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
     />
   </ProgressPrimitive.Root>

@@ -19,30 +19,30 @@ export function AdminSidebar({
   accounts: { id: string; email: string; name: string }[];
 }) {
   return (
-    <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-card md:flex">
-      <div className="flex items-center gap-3 border-b p-4">
-        <Image src="/sma-logo.jpg" alt="SMA" width={40} height={40} className="h-10 w-10 rounded-full object-cover ring-2 ring-sma-gold" />
+    <aside className="navy-surface sticky top-0 hidden h-screen w-60 shrink-0 flex-col text-white shadow-[8px_0_30px_-20px_rgba(11,27,51,0.8)] md:flex">
+      <div className="flex items-center gap-3 border-b border-white/10 p-5">
+        <Image src="/sma-logo.jpg" alt="SMA" width={40} height={40} className="h-11 w-11 rounded-full bg-[#f7f3ea] object-cover shadow-gold ring-2 ring-sma-gold ring-offset-2 ring-offset-sma-navy" />
         <div>
-          <p className="font-bold text-foreground">SMA Admin</p>
-          <p className="text-xs text-muted-foreground">EHS Officer</p>
+          <p className="font-display font-extrabold tracking-wide text-white">SMA Admin</p>
+          <p className="text-xs font-medium text-sma-gold-light/90">EHS Officer</p>
         </div>
       </div>
-      <div className="px-3 pt-3"><ThemeToggle tone="onLight" /></div>
+      <div className="px-4 pt-4"><ThemeToggle tone="onDark" /></div>
       <AccountSwitcher accounts={accounts} />
-      <nav className="flex-1 space-y-1 p-3">
+      <nav className="stagger flex-1 space-y-1 p-3">
         {links.map((l) => (
           <Link
             key={l.href}
             href={l.href}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-foreground hover:bg-muted"
+            className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/80 hover:translate-x-0.5 hover:bg-white/10 hover:text-white"
           >
-            <l.icon className="h-4 w-4 text-sma-gold" />
+            <l.icon className="h-4 w-4 text-sma-gold-light transition-transform duration-200 group-hover:scale-110" />
             {l.label}
           </Link>
         ))}
       </nav>
-      <div className="px-3 pb-4">
-        <SignOutButton redirectTo="/admin/login" />
+      <div className="border-t border-white/10 px-3 pb-5 pt-4">
+        <SignOutButton redirectTo="/admin/login" className="border-white/25 text-white hover:bg-white/10" />
       </div>
     </aside>
   );

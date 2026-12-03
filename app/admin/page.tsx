@@ -49,26 +49,26 @@ export default async function AdminDashboard({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+      <h1 className="border-l-4 border-sma-gold pl-4 text-3xl font-extrabold tracking-tight text-foreground">Dashboard</h1>
       <DateRangeFilter from={searchParams.from} to={searchParams.to} clearHref="/admin" />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stagger grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Pending review</CardTitle>
+            <CardTitle className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">Pending review</CardTitle>
           </CardHeader>
-          <CardContent className="text-3xl font-bold">{pendingCount ?? 0}</CardContent>
+          <CardContent className="font-display text-4xl font-extrabold tracking-tight text-sma-navy dark:text-sma-gold-light">{pendingCount ?? 0}</CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Active / approved</CardTitle>
+            <CardTitle className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">Active / approved</CardTitle>
           </CardHeader>
-          <CardContent className="text-3xl font-bold">{activeCount ?? 0}</CardContent>
+          <CardContent className="font-display text-4xl font-extrabold tracking-tight text-sma-navy dark:text-sma-gold-light">{activeCount ?? 0}</CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm">Today</CardTitle>
+            <CardTitle className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">Today</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">{today}</CardContent>
+          <CardContent className="text-sm font-semibold text-foreground">{today}</CardContent>
         </Card>
       </div>
       <Card>
@@ -80,10 +80,10 @@ export default async function AdminDashboard({
             <Link
               key={s.id}
               href={`/admin/submissions/${s.id}`}
-              className="flex items-center justify-between rounded border p-3 hover:bg-muted"
+              className="group flex items-center justify-between rounded-xl border border-border/80 bg-card p-4 hover:-translate-y-px hover:border-sma-gold/50 hover:bg-accent/40 hover:shadow"
             >
               <div>
-                <p className="font-medium">{s.ref_no}</p>
+                <p className="font-semibold tracking-tight text-foreground">{s.ref_no}</p>
                 <p className="text-sm text-muted-foreground">
                   {s.company_name} · {format(new Date(s.created_at), "dd MMM yyyy")}
                 </p>

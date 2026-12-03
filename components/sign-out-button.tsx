@@ -29,7 +29,7 @@ export function SignOutButton({
       onClick={signOut}
       disabled={pending}
       className={cn(
-        "rounded-full border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60",
+        "rounded-full border border-border px-4 py-1.5 text-sm font-semibold text-foreground hover:-translate-y-px hover:border-sma-gold/60 hover:bg-muted disabled:opacity-60",
         className,
       )}
     >

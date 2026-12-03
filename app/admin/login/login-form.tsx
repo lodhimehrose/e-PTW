@@ -60,7 +60,9 @@ export function AdminLoginForm() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-sma-navy px-12 py-12 text-white lg:flex">
+      <div className="navy-surface relative hidden flex-col justify-between overflow-hidden px-12 py-12 text-white lg:flex">
+        <div aria-hidden className="pointer-events-none absolute -right-32 top-1/3 h-96 w-96 rounded-full bg-sma-gold/15 blur-3xl" />
+        <div aria-hidden className="gold-rule absolute inset-y-0 right-0 w-[3px] animate-shimmer" />
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
           <Image
@@ -69,7 +71,7 @@ export function AdminLoginForm() {
             width={64}
             height={64}
             priority
-            className="h-16 w-16 rounded-full bg-[#f7f3ea] object-cover ring-2 ring-sma-gold"
+            className="h-16 w-16 rounded-full bg-[#f7f3ea] object-cover shadow-gold ring-2 ring-sma-gold ring-offset-2 ring-offset-sma-navy"
           />
           <div>
             <p className="text-sm font-semibold">Sharjah Maritime Academy</p>
@@ -77,17 +79,17 @@ export function AdminLoginForm() {
           </div>
           </Link>
         </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sma-gold">EHS officer access</p>
-          <h1 className="mt-3 max-w-md text-4xl font-bold leading-tight">Review permits, gate passes, and approvals.</h1>
+        <div className="relative animate-rise">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-sma-gold-light">EHS officer access</p>
+          <h1 className="mt-4 max-w-md text-5xl font-extrabold leading-[1.08] tracking-tight">Review permits, gate passes, and approvals.</h1>
           <p className="mt-4 max-w-md text-sm leading-6 text-white/75">
             Only the designated Health, Safety and Environment account can open the admin panel.
           </p>
         </div>
-        <p className="text-xs text-white/50">SMA e-Permit Portal</p>
+        <p className="relative text-xs tracking-wide text-white/50">SMA e-Permit Portal</p>
       </div>
       <div className="flex items-center justify-center bg-background px-4 py-10">
-        <div className="w-full max-w-md rounded-3xl bg-card p-8 shadow-sm ring-1 ring-border">
+        <div className="w-full max-w-md animate-rise rounded-3xl bg-card p-8 shadow-lg ring-1 ring-border sm:p-10">
           <div className="mb-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 lg:hidden">
               <Image
@@ -103,9 +105,9 @@ export function AdminLoginForm() {
               </div>
             </div>
           </div>
-          <h2 className="text-2xl font-bold text-foreground">Sign in</h2>
+          <h2 className="text-3xl font-extrabold tracking-tight text-foreground">Sign in</h2>
           <p className="mt-1 text-sm text-muted-foreground">Use the EHS officer email and password.</p>
-          <form onSubmit={onSubmit} className="mt-6 space-y-4">
+          <form onSubmit={onSubmit} className="mt-7 space-y-5 [&_label]:mb-2 [&_label]:block">
             <div>
               <Label>Email</Label>
               <Input
@@ -126,12 +128,12 @@ export function AdminLoginForm() {
                 required
               />
             </div>
-            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+            {error && <p className="animate-in fade-in-0 slide-in-from-top-1 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Signing in…" : "Sign in"}
             </Button>
           </form>
-          <Link href="/" className="mt-6 inline-block text-sm text-foreground underline-offset-4 hover:underline">
+          <Link href="/" className="mt-6 inline-block text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
             Back to forms
           </Link>
         </div>

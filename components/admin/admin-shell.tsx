@@ -20,15 +20,15 @@ export function AdminShell({
     <div className="flex min-h-screen bg-background">
       <AdminSidebar accounts={accounts} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="space-y-3 border-b border-border px-4 py-3 md:hidden">
+        <div className="navy-surface space-y-3 px-4 py-3 text-white shadow-md md:hidden">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-semibold text-foreground">SMA Admin</p>
-            <ThemeToggle tone="onLight" />
-            <SignOutButton redirectTo="/admin/login" />
+            <p className="font-display text-sm font-extrabold tracking-wide text-white">SMA Admin</p>
+            <ThemeToggle tone="onDark" />
+            <SignOutButton redirectTo="/admin/login" className="border-white/25 text-white hover:bg-white/10" />
           </div>
           <AccountSwitcher accounts={accounts} />
         </div>
-        <div className="flex-1 p-4 md:p-8">{children}</div>
+        <div className="flex-1 animate-rise p-4 md:p-8 lg:p-10">{children}</div>
       </div>
     </div>
   );

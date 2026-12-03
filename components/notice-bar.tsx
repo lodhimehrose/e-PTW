@@ -34,7 +34,7 @@ export function NoticeBar() {
   return (
     <div
       role="status"
-      className={`fixed inset-x-0 top-0 z-[100] px-4 py-3 text-center text-sm font-semibold text-white shadow-lg ${notice.tone === "error" ? "bg-red-600" : "bg-green-600"}`}
+      className={`fixed inset-x-0 top-0 z-[100] animate-slide-down px-4 py-3 text-center text-sm font-semibold tracking-wide text-white shadow-lg ring-1 ring-inset ring-white/15 ${notice.tone === "error" ? "bg-gradient-to-r from-red-700 via-red-600 to-red-700" : "bg-gradient-to-r from-green-700 via-green-600 to-green-700"}`}
     >
       {notice.message}
     </div>
