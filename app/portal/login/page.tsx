@@ -8,7 +8,6 @@ import { SiteShell } from "@/components/site-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { playGateIntro } from "@/components/gate-intro";
 
 const adminEmail = (
   process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "lodhimehrose@gmail.com"
@@ -42,7 +41,6 @@ export default function PortalLoginPage() {
       setError(err.message);
       return;
     }
-    playGateIntro();
     router.push("/portal");
     router.refresh();
   }

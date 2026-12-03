@@ -8,7 +8,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { playGateIntro } from "@/components/gate-intro";
 
 export function AdminLoginForm() {
   const [email, setEmail] = useState("");
@@ -55,7 +54,6 @@ export function AdminLoginForm() {
       setError("Only the EHS officer email may access the admin panel.");
       return;
     }
-    playGateIntro();
     router.push(next);
     router.refresh();
   }
