@@ -8,6 +8,7 @@ import { SiteShell } from "@/components/site-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { playGateIntro } from "@/components/gate-intro";
 
 const adminEmail = (
   process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "lodhimehrose@gmail.com"
@@ -41,6 +42,7 @@ export default function PortalLoginPage() {
       setError(err.message);
       return;
     }
+    playGateIntro();
     router.push("/portal");
     router.refresh();
   }
@@ -58,6 +60,11 @@ export default function PortalLoginPage() {
         <div>
           <Label>Password</Label>
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          <div className="mt-2 text-right">
+            <Link href="/forgot-password" className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Forgot password?
+            </Link>
+          </div>
         </div>
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <Button type="submit" className="w-full" disabled={loading}>

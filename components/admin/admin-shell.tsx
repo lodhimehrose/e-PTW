@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { AdminSidebar } from "./sidebar";
+import Link from "next/link";
+import { AdminSidebar, adminLinks } from "./sidebar";
 import { AccountSwitcher } from "./account-switcher";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -27,6 +28,20 @@ export function AdminShell({
             <SignOutButton redirectTo="/admin/login" className="border-white/25 text-white hover:bg-white/10" />
           </div>
           <AccountSwitcher accounts={accounts} />
+          <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-xs">
+            {adminLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
+                  path === l.href ? "bg-sma-gold text-sma-navy-deep" : "bg-white/10 text-white/85"
+                }`}
+              >
+                <l.icon className="h-3.5 w-3.5" />
+                {l.label}
+              </Link>
+            ))}
+          </nav>
         </div>
         <div className="flex-1 animate-rise p-4 md:p-8 lg:p-10">{children}</div>
       </div>

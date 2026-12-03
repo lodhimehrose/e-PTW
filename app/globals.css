@@ -79,32 +79,33 @@
   .midnight body {
     background-color: #14081f;
     background-image:
-      radial-gradient(circle at 50% 46%, rgba(255, 248, 232, 0.18) 0, rgba(255, 248, 232, 0.06) 180px, transparent 460px),
+      radial-gradient(circle at 50% 46%, rgba(255, 248, 232, 0.72) 0, rgba(255, 248, 232, 0.28) 180px, transparent 460px),
       linear-gradient(165deg, #2a0a4a 0%, #12081c 42%, #3a1468 100%);
   }
 
+  /* Official SMA seal behind every page, in every theme. */
   body::before {
     content: "";
     position: fixed;
     left: 50%;
     top: 50%;
     z-index: 0;
-    width: min(70vw, 520px);
-    height: min(70vw, 520px);
+    width: min(78vw, 560px);
+    height: min(78vw, 560px);
     transform: translate(-50%, -50%);
-    background: url("/sma-logo.jpg") center / contain no-repeat;
-    opacity: 0.045;
-    filter: grayscale(0.3);
+    background: url("/sma-seal.webp") center / contain no-repeat;
+    opacity: 0.22;
     pointer-events: none;
   }
 
   .dark body::before {
-    opacity: 0.05;
+    opacity: 0.3;
+    filter: drop-shadow(0 0 28px rgba(217, 190, 120, 0.35));
   }
 
   .midnight body::before {
-    opacity: 0.22;
-    filter: drop-shadow(0 0 18px rgba(255, 248, 232, 0.5));
+    opacity: 0.72;
+    filter: drop-shadow(0 0 18px rgba(255, 248, 232, 0.85));
   }
 
   body > * {
@@ -120,6 +121,10 @@
 
   .official-form {
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  label + :is(input, textarea, select, button[role="combobox"]) {
+    margin-top: 0.5rem;
   }
 
   ::selection {
@@ -269,13 +274,73 @@
     text-wrap: balance;
   }
 
+  /* Dark mode: white panels, inputs and light tints become dark surfaces with light text.
+     The official printed form keeps its paper look. */
+  html.dark:not(.midnight) :is(.bg-white, .bg-white\/90, .bg-white\/95):not(.official-form, .official-form *) {
+    background-color: hsl(var(--card));
+  }
+
+  .dark :is(input, textarea, select).bg-white:not(.official-form *),
+  .dark [role="checkbox"].bg-white:not(.official-form *) {
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
+  }
+
+  .dark :is(input, textarea)::placeholder {
+    color: hsl(var(--muted-foreground) / 0.7);
+  }
+
+  .dark input[type="date"],
+  .dark input[type="time"],
+  .dark input[type="datetime-local"] {
+    color-scheme: dark;
+  }
+
+  .dark :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-gray-700, .focus\:text-sma-navy:focus):not(.official-form, .official-form *) {
+    color: hsl(var(--foreground));
+  }
+
+  .dark :is(.text-slate-600, .text-slate-500, .text-gray-500):not(.official-form, .official-form *) {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .dark :is(.border-slate-400, .border-slate-600, .border-slate-700):not(.official-form, .official-form *) {
+    border-color: hsl(var(--muted-foreground) / 0.45);
+  }
+
+  .dark .focus\:bg-amber-50:focus {
+    background-color: hsl(var(--muted));
+  }
+
+  .dark :is(.bg-red-50, .bg-red-100, .bg-rose-100):not(.official-form *) { background-color: rgba(239, 68, 68, 0.14); }
+  .dark :is(.bg-green-50, .bg-green-100, .bg-emerald-50, .bg-teal-50):not(.official-form *) { background-color: rgba(34, 197, 94, 0.14); }
+  .dark :is(.bg-amber-50, .bg-orange-50):not(.official-form *) { background-color: rgba(245, 158, 11, 0.14); }
+  .dark .bg-gray-100:not(.official-form *) { background-color: hsl(var(--muted)); }
+  .dark :is(.text-red-700, .text-red-800, .text-rose-900):not(.official-form *) { color: #fca5a5; }
+  .dark :is(.text-green-700, .text-green-800, .text-emerald-800, .text-teal-800):not(.official-form *) { color: #86efac; }
+  .dark :is(.text-amber-800, .text-orange-800):not(.official-form *) { color: #fcd34d; }
+  .dark .border-red-200:not(.official-form *) { border-color: rgba(239, 68, 68, 0.35); }
+
+  /* Glass panels in Cream and Dark so the SMA seal shows through, like Midnight. */
+  html:not(.dark) :is(.bg-card, div.bg-white, form.bg-white, section.bg-white):not(.official-form, .official-form *) {
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(6px);
+  }
+
+  html.dark:not(.midnight) :is(.bg-card, div.bg-white, form.bg-white, section.bg-white):not(.official-form, .official-form *) {
+    background-color: hsl(var(--card) / 0.78);
+    backdrop-filter: blur(6px);
+  }
+
   .midnight .bg-white,
   .midnight .bg-card {
     background-color: hsl(var(--card) / 0.62);
     backdrop-filter: blur(8px);
   }
 
-  .midnight .bg-background {
+  .midnight .bg-background,
+  .min-h-screen.bg-background,
+  .min-h-screen > .bg-background {
     background-color: transparent;
   }
 
@@ -343,5 +408,103 @@
   .animate-rise,
   .animate-fade-in {
     animation: none !important;
+  }
+}
+
+/* ---------- Opening gate ---------- */
+.sma-gate {
+  display: none;
+}
+
+html.gate-on .sma-gate {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+  animation: gate-done 0.01s linear 2.5s forwards;
+}
+
+.sma-gate-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
+  background-color: #13294b;
+  background-image:
+    radial-gradient(700px 420px at 50% 50%, rgba(217, 190, 120, 0.16), transparent 70%),
+    linear-gradient(160deg, #0b1b33 0%, #13294b 55%, #1e3a66 100%);
+  will-change: transform;
+}
+
+.sma-gate-left {
+  left: 0;
+  box-shadow: inset -3px 0 0 #b8963e, 18px 0 40px -10px rgba(0, 0, 0, 0.5);
+  animation: gate-left 1.05s cubic-bezier(0.76, 0, 0.24, 1) 1.35s forwards;
+}
+
+.sma-gate-right {
+  right: 0;
+  box-shadow: inset 3px 0 0 #b8963e, -18px 0 40px -10px rgba(0, 0, 0, 0.5);
+  animation: gate-right 1.05s cubic-bezier(0.76, 0, 0.24, 1) 1.35s forwards;
+}
+
+.sma-gate-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(48vw, 220px);
+  height: min(48vw, 220px);
+  transform: translate(-50%, -50%);
+  animation: seal-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both, seal-out 0.45s ease-in 1.2s forwards;
+}
+
+.sma-gate-seal img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px #b8963e, 0 0 0 9px rgba(184, 150, 62, 0.18), 0 20px 60px -10px rgba(0, 0, 0, 0.6);
+}
+
+.sma-gate-halo {
+  position: absolute;
+  inset: -18%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(236, 215, 160, 0.45) 0%, rgba(184, 150, 62, 0.12) 45%, transparent 70%);
+  animation: halo 1.4s ease-out 0.2s both;
+}
+
+@keyframes gate-left {
+  to { transform: translateX(-102%); }
+}
+
+@keyframes gate-right {
+  to { transform: translateX(102%); }
+}
+
+@keyframes seal-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.72); filter: blur(6px); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
+}
+
+@keyframes seal-out {
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1.12); }
+}
+
+@keyframes halo {
+  0% { opacity: 0; transform: scale(0.6); }
+  50% { opacity: 1; }
+  100% { opacity: 0.55; transform: scale(1.15); }
+}
+
+@keyframes gate-done {
+  to { visibility: hidden; }
+}
+
+@media print {
+  .sma-gate {
+    display: none !important;
   }
 }

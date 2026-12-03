@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { playGateIntro } from "@/components/gate-intro";
 
 export function AdminLoginForm() {
   const [email, setEmail] = useState("");
@@ -54,6 +55,7 @@ export function AdminLoginForm() {
       setError("Only the EHS officer email may access the admin panel.");
       return;
     }
+    playGateIntro();
     router.push(next);
     router.refresh();
   }
@@ -107,7 +109,7 @@ export function AdminLoginForm() {
           </div>
           <h2 className="text-3xl font-extrabold tracking-tight text-foreground">Sign in</h2>
           <p className="mt-1 text-sm text-muted-foreground">Use the EHS officer email and password.</p>
-          <form onSubmit={onSubmit} className="mt-7 space-y-5 [&_label]:mb-2 [&_label]:block">
+          <form onSubmit={onSubmit} className="mt-7 space-y-5">
             <div>
               <Label>Email</Label>
               <Input
@@ -127,6 +129,14 @@ export function AdminLoginForm() {
                 autoComplete="current-password"
                 required
               />
+              <div className="mt-2 text-right">
+                <Link
+                  href="/forgot-password?for=admin"
+                  className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
             </div>
             {error && <p className="animate-in fade-in-0 slide-in-from-top-1 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>
