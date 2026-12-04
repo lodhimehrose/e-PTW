@@ -14,6 +14,7 @@ export default async function VerifyPage({
     .from("submissions")
     .select("*, workers(*)")
     .eq("verify_token", params.token)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (!sub) {

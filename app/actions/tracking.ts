@@ -47,6 +47,7 @@ export async function trackByEmail(email: string, from?: string, to?: string) {
   let query = supabase
     .from("submissions")
     .select("id, ref_no, type, company_name, status, created_at, building, decision_note, contact_email, owner_id")
+    .is("deleted_at", null)
     .ilike("contact_email", normalized)
     .order("created_at", { ascending: false });
   if (start) query = query.gte("created_at", start);

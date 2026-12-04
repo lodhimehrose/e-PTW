@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { LayoutDashboard, FileText, Search, QrCode, Settings, UserCircle } from "lucide-react";
+import { LayoutDashboard, FileText, Search, QrCode, Settings, UserCircle, Trash2 } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AccountSwitcher } from "./account-switcher";
@@ -10,6 +10,7 @@ export const adminLinks = [
   { href: "/admin/submissions", label: "Submissions", icon: FileText },
   { href: "/admin/status", label: "Track status", icon: Search },
   { href: "/admin/qr", label: "QR Codes", icon: QrCode },
+  { href: "/admin/deleted", label: "Deleted", icon: Trash2 },
   { href: "/admin/settings", label: "Settings", icon: Settings },
   { href: "/admin/profile", label: "My profile", icon: UserCircle },
 ];

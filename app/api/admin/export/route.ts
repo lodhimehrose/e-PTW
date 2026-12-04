@@ -20,11 +20,13 @@ export async function GET(request: Request) {
   let query = supabase
     .from("submissions")
     .select("ref_no, type, status, company_name, building, contact_email, created_at")
+    .is("deleted_at", null)
     .order("created_at", { ascending: false });
   const type = searchParams.get("type");
   const status = searchParams.get("status");
   if (type) query = query.eq("type", type);
-  if (status) query = query.eq("status", status);
+  if (status === "approved") query = query.in("status", ["approved", "approved_with_conditions"]);
+  else if (status) query = query.eq("status", status);
   if (start) query = query.gte("created_at", start);
   if (end) query = query.lte("created_at", end);
   const { data } = await query;

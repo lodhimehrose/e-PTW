@@ -18,16 +18,19 @@ export default async function AdminDashboard({
   let pendingQuery = supabase
     .from("submissions")
     .select("id, ref_no, type, company_name, status, created_at")
+    .is("deleted_at", null)
     .eq("status", "pending")
     .order("created_at", { ascending: false })
     .limit(100);
   let pendingCountQuery = supabase
     .from("submissions")
     .select("*", { count: "exact", head: true })
+    .is("deleted_at", null)
     .eq("status", "pending");
   let activeCountQuery = supabase
     .from("submissions")
     .select("*", { count: "exact", head: true })
+    .is("deleted_at", null)
     .in("status", ["approved", "approved_with_conditions", "active"]);
 
   if (start) {

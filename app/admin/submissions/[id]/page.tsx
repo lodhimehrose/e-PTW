@@ -8,6 +8,8 @@ import { EhsqClassification } from "@/components/admin/ehsq-classification";
 import { GatePassEditor } from "@/components/admin/gate-pass-editor";
 import { OfficialFormView } from "@/components/admin/official-form-view";
 import { AdminSignOff } from "@/components/admin/admin-sign-off";
+import { MoveToTrashButton, TrashRowActions } from "@/components/admin/trash-buttons";
+import { TRASH_DAYS } from "@/lib/trash";
 
 function labelize(key: string) {
   return key
@@ -127,6 +129,15 @@ export default async function SubmissionDetailPage({
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
+      {sub.deleted_at && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <span>
+            This submission is in <Link href="/admin/deleted" className="font-semibold underline">Deleted</Link>. It will be
+            removed permanently {TRASH_DAYS} days after it was deleted.
+          </span>
+          <TrashRowActions id={sub.id} />
+        </div>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-sma-gold">
@@ -138,9 +149,10 @@ export default async function SubmissionDetailPage({
             <StatusBadge status={sub.status} urgent={sub.type === "ptw_emergency"} />
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <a href={`/api/pdf/${sub.ref_no}`} className="text-sm underline">Download PDF</a>
           <Link href="/admin/submissions" className="text-sm underline">Back to list</Link>
+          {!sub.deleted_at && <MoveToTrashButton id={sub.id} redirectTo="/admin/submissions" />}
         </div>
       </div>
       <nav className="flex flex-wrap gap-2 text-sm">

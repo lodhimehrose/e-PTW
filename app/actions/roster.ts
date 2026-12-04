@@ -62,6 +62,7 @@ export async function loadRoster() {
   const { data: submissions } = await supabase
     .from("submissions")
     .select("id, company_name, contact_email, building, data, created_at")
+    .is("deleted_at", null)
     .or(`owner_id.eq.${ownerId},contact_email.eq.${user.email}`)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -139,6 +140,7 @@ export async function searchCompanies(query: string) {
   const { data: submissions } = await supabase
     .from("submissions")
     .select("id, company_name, contact_email, building, data, created_at")
+    .is("deleted_at", null)
     .or(`owner_id.eq.${ownerId},contact_email.eq.${user.email}`)
     .ilike("company_name", `%${name}%`)
     .order("created_at", { ascending: false })

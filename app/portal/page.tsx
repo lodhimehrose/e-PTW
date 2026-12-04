@@ -16,7 +16,7 @@ const forms = [
 export default async function PortalPage({
   searchParams,
 }: {
-  searchParams: { from?: string; to?: string };
+  searchParams: { from?: string; to?: string; status?: string };
 }) {
   const user = await requirePortalUser();
   const supabase = createServiceClient();
@@ -24,6 +24,7 @@ export default async function PortalPage({
   let query = supabase
     .from("submissions")
     .select("id, ref_no, type, company_name, status, created_at")
+    .is("deleted_at", null)
     .or(`owner_id.eq.${user.id},contact_email.ilike.${user.email}`)
     .order("created_at", { ascending: false });
   if (start) query = query.gte("created_at", start);
@@ -31,6 +32,31 @@ export default async function PortalPage({
   const { data: rows, error } = await query;
 
   const list = rows ?? [];
+  const STATUS_GROUPS: { key: string; label: string; statuses: string[] }[] = [
+    { key: "pending", label: "Pending", statuses: ["pending"] },
+    { key: "approved", label: "Approved", statuses: ["approved", "approved_with_conditions"] },
+    { key: "active", label: "Active", statuses: ["active"] },
+    { key: "rejected", label: "Rejected", statuses: ["rejected"] },
+    { key: "expired", label: "Expired", statuses: ["expired"] },
+    { key: "closed", label: "Closed", statuses: ["closed"] },
+    { key: "draft", label: "Draft", statuses: ["draft"] },
+  ];
+  const activeGroup = STATUS_GROUPS.find((g) => g.key === searchParams.status);
+  const shown = activeGroup ? list.filter((row) => activeGroup.statuses.includes(row.status)) : list;
+  const statusHref = (key?: string) => {
+    const params = new URLSearchParams();
+    if (searchParams.from) params.set("from", searchParams.from);
+    if (searchParams.to) params.set("to", searchParams.to);
+    if (key) params.set("status", key);
+    const query = params.toString();
+    return query ? `/portal?${query}` : "/portal";
+  };
+  const chip = (on: boolean) =>
+    `inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium shadow-sm hover:-translate-y-px ${
+      on
+        ? "border-sma-navy bg-sma-navy text-white dark:border-sma-gold dark:bg-sma-gold dark:text-sma-navy-deep"
+        : "border-border bg-card text-foreground hover:border-sma-gold/60 hover:bg-accent"
+    }`;
   const pending = list.filter((row) => row.status === "pending").length;
   const approved = list.filter((row) =>
     ["approved", "approved_with_conditions", "active"].includes(row.status),
@@ -83,8 +109,29 @@ export default async function PortalPage({
             No submissions yet. Open a form above while you are signed in, and it will appear here.
           </p>
         )}
+        {list.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href={statusHref()} className={chip(!activeGroup)}>
+              All
+              <span className="rounded-full bg-black/10 px-1.5 text-xs font-bold dark:bg-white/15">{list.length}</span>
+            </Link>
+            {STATUS_GROUPS.map((g) => {
+              const n = list.filter((row) => g.statuses.includes(row.status)).length;
+              if (!n && activeGroup?.key !== g.key) return null;
+              return (
+                <Link key={g.key} href={statusHref(g.key)} className={chip(activeGroup?.key === g.key)}>
+                  {g.label}
+                  <span className="rounded-full bg-black/10 px-1.5 text-xs font-bold dark:bg-white/15">{n}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+        {list.length > 0 && !shown.length && (
+          <p className="mt-4 text-sm text-muted-foreground">No submissions with this status.</p>
+        )}
         <div className="mt-4 space-y-2">
-          {list.map((row) => (
+          {shown.map((row) => (
             <Link
               key={row.id}
               href={`/portal/track/${encodeURIComponent(row.ref_no)}`}

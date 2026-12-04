@@ -16,6 +16,7 @@ export default async function TrackPage({ params }: { params: { ref: string } })
       "ref_no, type, status, company_name, contact_email, building, start_at, end_at, decision_note, created_at, approved_at, closed_at, owner_id, linked_ref_no",
     )
     .eq("ref_no", ref)
+    .is("deleted_at", null)
     .maybeSingle();
 
   const owns =

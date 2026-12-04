@@ -17,12 +17,15 @@ export async function GET(request: Request, { params }: { params: { ref: string 
     .maybeSingle();
   if (!sub) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  let allowed = token && token === sub.verify_token;
+  const auth = await createAuthServerClient();
+  const { data: { user } } = await auth.auth.getUser();
+  const isAdmin = Boolean(user && isAdminEmail(user.email));
+  // A deleted submission can only be downloaded by the EHS officer.
+  if (sub.deleted_at && !isAdmin) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  let allowed = Boolean(token && token === sub.verify_token);
   if (!allowed) {
-    const auth = await createAuthServerClient();
-    const { data: { user } } = await auth.auth.getUser();
     allowed = Boolean(
-      user && (isAdminEmail(user.email) || user.id === sub.owner_id || user.email?.toLowerCase() === sub.contact_email?.toLowerCase()),
+      user && (isAdmin || user.id === sub.owner_id || user.email?.toLowerCase() === sub.contact_email?.toLowerCase()),
     );
   }
   if (!allowed) return NextResponse.json({ error: "Sign in to download this PDF." }, { status: 401 });

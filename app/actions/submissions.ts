@@ -428,6 +428,7 @@ export async function lookupPermitRef(refNo: string) {
   const { data, error } = await supabase
     .from("submissions")
     .select("*")
+    .is("deleted_at", null)
     .eq("ref_no", normalized)
     .in("type", ["ptw_standard", "ptw_emergency"])
     .maybeSingle();

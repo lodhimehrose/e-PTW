@@ -7,6 +7,7 @@ export async function POST(req: Request) {
   const { data } = await supabase
     .from("submissions")
     .select("status, contact_email, ref_no")
+    .is("deleted_at", null)
     .eq("ref_no", String(ref).trim().toUpperCase())
     .maybeSingle();
 
