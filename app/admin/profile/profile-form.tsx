@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { updateAdminPassword, updateAdminProfile } from "./actions";
+import { sendTestEmail, updateAdminPassword, updateAdminProfile } from "./actions";
 
 function Message({ tone, text }: { tone: "ok" | "error"; text: string }) {
   return (
@@ -33,6 +33,8 @@ export function AdminProfileForm({
   const [password, setPassword] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [test, setTest] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
   return (
     <div className="stagger grid gap-6 lg:grid-cols-2">
@@ -97,6 +99,25 @@ export function AdminProfileForm({
           {savingPassword ? "Updating…" : "Update password"}
         </Button>
       </form>
+      <div className="space-y-4 rounded-3xl bg-card p-6 shadow-md ring-1 ring-border sm:p-8 lg:col-span-2">
+        <h2 className="text-lg font-bold text-foreground">Email</h2>
+        <p className="text-sm text-muted-foreground">Send a test email to {email} to check that notifications are working.</p>
+        {test && <Message tone={test.tone} text={test.text} />}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={testing}
+          onClick={async () => {
+            setTesting(true);
+            setTest(null);
+            const result = await sendTestEmail();
+            setTesting(false);
+            setTest(result.ok ? { tone: "ok", text: `Test email sent to ${result.to}. Check your inbox.` } : { tone: "error", text: result.error });
+          }}
+        >
+          {testing ? "Sending…" : "Send test email"}
+        </Button>
+      </div>
     </div>
   );
 }

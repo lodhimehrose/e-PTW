@@ -37,3 +37,19 @@ export async function updateAdminPassword(formData: FormData) {
   if (error) return { ok: false as const, error: error.message };
   return { ok: true as const };
 }
+
+export async function sendTestEmail() {
+  const { user } = await adminUser();
+  if (!user?.email) return { ok: false as const, error: "Sign in again to send a test email." };
+  const { sendEmail } = await import("@/lib/email/send");
+  const sent = await sendEmail({
+    to: user.email,
+    subject: "SMA e-Permit: test email",
+    html: "<p>Email sending from the SMA e-Permit Portal is working.</p>",
+  });
+  if (sent.ok) return { ok: true as const, to: user.email };
+  if ("skipped" in sent && sent.skipped) {
+    return { ok: false as const, error: "No email service is set up yet. Add GMAIL_USER and GMAIL_APP_PASSWORD in Vercel, then redeploy." };
+  }
+  return { ok: false as const, error: `Sending failed: ${"error" in sent ? sent.error : "unknown error"}` };
+}

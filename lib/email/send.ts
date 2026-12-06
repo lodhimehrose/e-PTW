@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import nodemailer from "nodemailer";
 
 const resend = () => {
   const key = process.env.RESEND_API_KEY;
@@ -15,15 +16,51 @@ function brandHtml(body: string) {
   </div>`;
 }
 
-export async function sendEmail(opts: {
+type EmailOptions = {
   to: string | string[];
   subject: string;
   html: string;
   attachments?: { filename: string; content: Buffer }[];
-}) {
+};
+
+/** Gmail sending: GMAIL_USER plus a 16-character Google App Password in GMAIL_APP_PASSWORD. */
+function gmail() {
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
+  if (!user || !pass) return null;
+  return {
+    user,
+    transport: nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user, pass },
+    }),
+  };
+}
+
+export async function sendEmail(opts: EmailOptions) {
+  // Gmail is used when it is set up; otherwise Resend; otherwise the email is skipped.
+  const viaGmail = gmail();
+  if (viaGmail) {
+    try {
+      await viaGmail.transport.sendMail({
+        from: `"${process.env.EMAIL_FROM_NAME || "SMA e-Permit Portal"}" <${viaGmail.user}>`,
+        to: opts.to,
+        subject: opts.subject,
+        html: brandHtml(opts.html),
+        attachments: opts.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
+      });
+      return { ok: true as const };
+    } catch (error) {
+      console.error("Gmail send failed:", error);
+      return { ok: false as const, error: error instanceof Error ? error.message : "Gmail send failed" };
+    }
+  }
+
   const client = resend();
   if (!client) {
-    console.warn("RESEND_API_KEY not set — email skipped:", opts.subject);
+    console.warn("No email service set up (GMAIL_USER/GMAIL_APP_PASSWORD or RESEND_API_KEY) — email skipped:", opts.subject);
     return { ok: false as const, skipped: true };
   }
   const from = process.env.EMAIL_FROM ?? "onboarding@resend.dev";
