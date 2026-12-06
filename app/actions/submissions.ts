@@ -7,7 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { uploadBuffer, uploadDataUrl } from "@/lib/storage";
 import { formDisplayName, sendEmail } from "@/lib/email/send";
-import { EHS_INBOX } from "@/lib/constants";
+import { SUBMISSION_ALERT_RECIPIENTS } from "@/lib/constants";
 import { randomUUID } from "crypto";
 
 const ALLOWED_UPLOADS = new Set([
@@ -394,7 +394,7 @@ export async function submitForm(payload: SubmitPayload) {
     : "";
 
   const mailed = await sendEmail({
-    to: EHS_INBOX,
+    to: SUBMISSION_ALERT_RECIPIENTS,
     subject: `${urgent}New ${formName} – ${payload.companyName} – ${refNo}`,
     html: `<p><strong>${payload.companyName}</strong> submitted a ${formName}.</p>
       <p>Reference: <strong>${refNo}</strong></p>
@@ -408,13 +408,13 @@ export async function submitForm(payload: SubmitPayload) {
   const emailWarning = mailed.ok
     ? ""
     : "skipped" in mailed
-      ? "The permit was saved, but the email to ehs@sma.ac.ae was not sent because the mail service is not configured."
-      : `The permit was saved, but the email to ehs@sma.ac.ae failed: ${mailed.error}`;
+      ? "The permit was saved, but the EHS notification email was not sent because the mail service is not configured."
+      : `The permit was saved, but the EHS notification email failed: ${mailed.error}`;
 
   await supabase.from("audit_log").insert({
     submission_id: submissionId,
     action: "submitted",
-    note: emailWarning || "Contractor submission received and emailed to ehs@sma.ac.ae",
+    note: emailWarning || `Contractor submission received and emailed to ${SUBMISSION_ALERT_RECIPIENTS.join(", ")}`,
     actor: payload.contactEmail,
   });
 

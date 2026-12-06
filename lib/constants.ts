@@ -45,7 +45,6 @@ export const MOBILE_REGEX = /^(05\d{8}|\+9715\d{8})$/;
 export const APPROVAL_CONTACTS = [
   "khalifa.alnaqbi@sma.ac.ae",
   "mohammed.hassan@uae.g4s.com",
-  "lodhishaheer@gmail.com", // testing copy; remove when testing is done
 ] as const;
 
 export const SECTION_IV_UNDERTAKINGS = [
@@ -62,5 +61,8 @@ export const FORM_REFS = {
 } as const;
 
 export const EHS_INBOX = "ehs@sma.ac.ae";
+
+/** Everyone notified when a contractor submits a form. */
+export const SUBMISSION_ALERT_RECIPIENTS = [EHS_INBOX, "lodhimehrose@gmail.com"];
 
 export const DUBAI_TZ = "Asia/Dubai";
