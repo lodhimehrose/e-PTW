@@ -45,6 +45,7 @@ export const MOBILE_REGEX = /^(05\d{8}|\+9715\d{8})$/;
 export const APPROVAL_CONTACTS = [
   "khalifa.alnaqbi@sma.ac.ae",
   "mohammed.hassan@uae.g4s.com",
+  "lodhishaheer@gmail.com", // testing copy; remove when testing is done
 ] as const;
 
 export const SECTION_IV_UNDERTAKINGS = [
