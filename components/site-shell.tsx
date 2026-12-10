@@ -16,12 +16,12 @@ export function SiteShell({
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:gap-4">
           <Link href="/" className="group flex min-w-0 items-center gap-3">
             <Image
-              src="/sma-logo.jpg"
+              src="/sma-emblem.png"
               alt="Sharjah Maritime Academy"
               width={56}
               height={56}
               priority
-              className="h-12 w-12 shrink-0 rounded-full bg-[#f7f3ea] object-cover shadow-gold ring-2 ring-sma-gold ring-offset-2 ring-offset-sma-navy transition-transform duration-300 group-hover:scale-105"
+              className="h-14 w-14 shrink-0 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-105"
             />
             <div className="min-w-0">
               <p className="truncate font-display text-[15px] font-bold tracking-wide">Sharjah Maritime Academy</p>

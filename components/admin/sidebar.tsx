@@ -23,7 +23,7 @@ export function AdminSidebar({
   return (
     <aside className="navy-surface sticky top-0 hidden h-screen w-60 shrink-0 flex-col text-white shadow-[8px_0_30px_-20px_rgba(11,27,51,0.8)] md:flex">
       <div className="flex items-center gap-3 border-b border-white/10 p-5">
-        <Image src="/sma-logo.jpg" alt="SMA" width={40} height={40} className="h-11 w-11 rounded-full bg-[#f7f3ea] object-cover shadow-gold ring-2 ring-sma-gold ring-offset-2 ring-offset-sma-navy" />
+        <Image src="/sma-emblem.png" alt="SMA" width={56} height={56} className="h-14 w-14 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)]" />
         <div>
           <p className="font-display font-extrabold tracking-wide text-white">SMA Admin</p>
           <p className="text-xs font-medium text-sma-gold-light/90">EHS Officer</p>

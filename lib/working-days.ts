@@ -50,3 +50,30 @@ export function parseDateOnly(value: string): Date {
 export function datesEqualDay(a: Date, b: Date): boolean {
   return isSameDay(a, b);
 }
+
+/** Today's date in Dubai as yyyy-MM-dd, with no time of day. */
+export function dubaiTodayKey(): string {
+  return format(dubaiToday(), "yyyy-MM-dd");
+}
+
+/**
+ * Earliest start date (yyyy-MM-dd) for a standard permit submitted today:
+ * today plus the given number of working days, skipping weekends and holidays.
+ * Dates only — the time of day never matters.
+ */
+export function earliestStartDate(
+  workingDays: number,
+  weekendDays: number[],
+  holidays: HolidayEntry[],
+): string {
+  const today = parseISO(dubaiTodayKey());
+  return format(addWorkingDays(today, workingDays, weekendDays, holidays), "yyyy-MM-dd");
+}
+
+/** Settings may store holidays as "yyyy-MM-dd" strings or { date, name } objects. */
+export function normalizeHolidays(value: unknown): HolidayEntry[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => (typeof item === "string" ? { date: item } : item && typeof item === "object" && "date" in item ? { date: String((item as { date: unknown }).date), name: (item as { name?: string }).name } : null))
+    .filter((item): item is HolidayEntry => Boolean(item?.date));
+}

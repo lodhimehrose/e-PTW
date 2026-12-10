@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/field-error";
+import { FieldError, scrollToFirstError } from "@/components/field-error";
 import { SignaturePadField } from "@/components/signature-pad";
 import { FileUploadField } from "@/components/file-upload-field";
 import { submitForm, type FilePayload } from "@/app/actions/submissions";
@@ -69,7 +69,7 @@ function joinDateTime(date: string, time: string) {
 }
 
 function Mark({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return <div className={ok ? "text-green-300" : "text-red-300"}>{children}</div>;
+  return <div className={ok ? "text-green-700 dark:text-green-300" : "text-red-600 dark:text-red-300"}>{children}</div>;
 }
 
 export function PtwEmergencyForm() {
@@ -136,6 +136,7 @@ export function PtwEmergencyForm() {
     setErrors(e);
     if (Object.keys(e).length) {
       notify("Complete the fields still marked in red.", "error");
+      scrollToFirstError();
       return;
     }
     setSubmitting(true);
@@ -244,7 +245,7 @@ export function PtwEmergencyForm() {
         <div className="sm:col-span-2">
           <Mark ok={licenseReady}>
             {data.storedLicenseNames.length > 0 && (
-              <p className="mb-2 text-sm text-green-300">Already on the account: {data.storedLicenseNames.join(", ")}</p>
+              <p className="mb-2 text-sm text-green-700 dark:text-green-300">Already on the account: {data.storedLicenseNames.join(", ")}</p>
             )}
             <FileUploadField
               label="Trade license"
@@ -384,9 +385,9 @@ export function PtwEmergencyForm() {
       <FieldError message={errors.submit} />
       <Button type="submit" className="w-full" disabled={submitting}>{submitting ? "Submitting…" : "Submit"}</Button>
       {!companyOk || !risksOk || !supervisorOk || !timeOk || !signOk ? (
-        <p className="text-center text-xs text-red-300">Complete every red field before submitting.</p>
+        <p className="text-center text-xs font-medium text-red-600 dark:text-red-300">Complete every red field before submitting.</p>
       ) : (
-        <p className="text-center text-xs text-green-300">Required details are complete. You can submit.</p>
+        <p className="text-center text-xs font-medium text-green-700 dark:text-green-300">Required details are complete. You can submit.</p>
       )}
     </form>
   );

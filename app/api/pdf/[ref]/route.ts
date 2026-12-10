@@ -1,8 +1,7 @@
-import { readFileSync } from "fs";
-import path from "path";
 import { NextResponse } from "next/server";
 import { isAdminEmail } from "@/lib/auth";
 import { renderSubmissionPdf } from "@/lib/pdf/render";
+import { SMA_EMBLEM_DATA_URL } from "@/lib/pdf/emblem";
 import { formDisplayName } from "@/lib/email/send";
 import { createAuthServerClient, createServiceClient } from "@/lib/supabase/server";
 
@@ -30,13 +29,7 @@ export async function GET(request: Request, { params }: { params: { ref: string 
   }
   if (!allowed) return NextResponse.json({ error: "Sign in to download this PDF." }, { status: 401 });
 
-  let logoDataUrl: string | undefined;
-  try {
-    const logo = readFileSync(path.join(process.cwd(), "public", "sma-logo.jpg"));
-    logoDataUrl = `data:image/jpeg;base64,${logo.toString("base64")}`;
-  } catch {
-    logoDataUrl = undefined;
-  }
+  const logoDataUrl: string | undefined = SMA_EMBLEM_DATA_URL;
   const payload = {
     refNo: sub.ref_no,
     type: sub.type,

@@ -7,6 +7,7 @@ import { renderSubmissionPdf } from "@/lib/pdf/render";
 import { uploadBuffer } from "@/lib/storage";
 import { formDisplayName, sendEmail } from "@/lib/email/send";
 import { APPROVAL_CONTACTS } from "@/lib/constants";
+import { SMA_EMBLEM_DATA_URL } from "@/lib/pdf/emblem";
 import QRCode from "qrcode";
 
 export type Decision = "approved" | "approved_with_conditions" | "rejected";
@@ -79,6 +80,7 @@ export async function decideSubmission(
     try {
     const qrDataUrl = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 160 });
     pdfBuf = await renderSubmissionPdf({
+      logoDataUrl: SMA_EMBLEM_DATA_URL,
       refNo: sub.ref_no,
       type: sub.type,
       formTitle: formDisplayName(sub.type),

@@ -60,7 +60,7 @@ export function GateIntro() {
       <div className="sma-gate-seal">
         <span className="sma-gate-halo" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/sma-seal.webp" alt="" width={220} height={220} />
+        <img src="/sma-emblem.webp" alt="" width={240} height={240} />
       </div>
     </div>
   );

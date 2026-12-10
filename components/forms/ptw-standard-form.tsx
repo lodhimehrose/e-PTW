@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/field-error";
+import { FieldError, scrollToFirstError } from "@/components/field-error";
 import { SignaturePadField } from "@/components/signature-pad";
 import { FileUploadField } from "@/components/file-upload-field";
 import { submitForm, type FilePayload } from "@/app/actions/submissions";
@@ -20,7 +20,7 @@ import { WorkersEditor } from "@/components/workers-editor";
 import { workerFieldError, validateEidAfterWorkEnd, validateWorkersEidUnique, type WorkerInput } from "@/lib/validations/worker";
 import { SECTION_IV_UNDERTAKINGS } from "@/lib/constants";
 import { CRITICAL_ACTIVITY, NORMAL_ACTIVITY, toggleItem, WorkScopePanel } from "@/components/forms/work-scope-panel";
-import { addWorkingDays, dubaiToday } from "@/lib/working-days";
+import { earliestStartDate, type HolidayEntry } from "@/lib/working-days";
 import { notify } from "@/components/notice-bar";
 import { OptionalVehicles, type VehicleDraft } from "@/components/forms/optional-vehicles";
 import { HSE_SECTIONS } from "@/lib/hse-requirements";
@@ -106,10 +106,10 @@ const initial: Draft = {
 };
 
 function Mark({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return <div className={ok ? "[&_label]:text-green-300" : "[&_label]:text-red-300"}>{children}</div>;
+  return <div className={ok ? "[&_label]:text-green-700 dark:[&_label]:text-green-300" : "[&_label]:text-red-600 dark:[&_label]:text-red-300"}>{children}</div>;
 }
 
-export function PtwStandardForm() {
+export function PtwStandardForm({ weekendDays = [6, 0], holidays = [] }: { weekendDays?: number[]; holidays?: HolidayEntry[] } = {}) {
   const router = useRouter();
   const [data, setData] = useState<Draft>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -142,10 +142,13 @@ export function PtwStandardForm() {
   const attending = data.workers.filter((worker) => worker.fullName.trim() || worker.emiratesId.trim());
   const licenseReady = data.tradeLicenseFiles.length > 0 || data.storedLicensePaths.length > 0;
   const companyOk = Boolean(data.companyName.trim() && data.tradeLicenseNo.trim() && data.tradeLicenseExpiry && licenseReady && data.applicantEmail.includes("@") && data.applicantName.trim() && data.department.trim());
-  const scopeOk = data.workDescription.trim().length >= 30 && Boolean(data.startDate && data.endDate && data.timeFrom && data.timeTo && data.floorArea.trim());
+  // Earliest allowed start, by date only (yyyy-MM-dd), so the time of day never matters.
+  const minStartKey = earliestStartDate(3, weekendDays, holidays);
+  const minStartLabel = format(new Date(`${minStartKey}T12:00:00`), "EEE d MMM yyyy");
+  const startTooSoon = Boolean(data.startDate && data.startDate < minStartKey);
+  const scopeOk = data.workDescription.trim().length >= 30 && Boolean(data.startDate && data.endDate && data.timeFrom && data.timeTo && data.floorArea.trim()) && !startTooSoon;
   const peopleOk = data.ppe.length > 0 && data.documents.length > 0 && attending.length > 0;
   const signOk = data.undertakings.every(Boolean) && Boolean(data.declarantName && data.declarantDesignation && data.signatureDataUrl);
-  const minStart = addWorkingDays(dubaiToday(), 3, [6, 0], []);
 
   function validate() {
     const e: Record<string, string> = {};
@@ -158,7 +161,7 @@ export function PtwStandardForm() {
     if (!data.department.trim()) e.department = "SMA requesting department is required.";
     if (data.workDescription.trim().length < 30) e.workDescription = "Describe the scope in at least 30 characters.";
     if (!data.startDate || !data.endDate || !data.timeFrom || !data.timeTo) e.time = "Enter the date and time from and to.";
-    if (data.startDate && new Date(data.startDate) < minStart) e.startDate = "Standard permits need 3 working days. Use the emergency form for work that cannot wait.";
+    if (startTooSoon) e.startDate = `Standard permits need 3 working days. The earliest start is ${minStartLabel}. Use the emergency form for work that cannot wait.`;
     if (!data.floorArea.trim()) e.floorArea = "Enter the floor or area.";
     if (!data.ppe.length) e.ppe = "Select the PPE for this job.";
     if (!data.documents.length) e.documents = "Attach the method statement or certificates.";
@@ -183,6 +186,7 @@ export function PtwStandardForm() {
   async function handleSubmit() {
     if (!validate()) {
       notify("Complete the fields still marked in red.", "error");
+      scrollToFirstError();
       return;
     }
     setSubmitting(true);
@@ -245,6 +249,7 @@ export function PtwStandardForm() {
     if (!res.ok) {
       setErrors({ submit: res.error });
       notify(res.error, "error");
+      scrollToFirstError();
       return;
     }
     notify(res.emailWarning || "Standard permit submitted. EHS has been emailed.");
@@ -306,7 +311,7 @@ export function PtwStandardForm() {
         </div>
         <Mark ok={licenseReady}>
           {data.storedLicenseNames.length > 0 && (
-            <p className="mb-2 text-sm text-green-300">Already on the account: {data.storedLicenseNames.join(", ")}</p>
+            <p className="mb-2 text-sm text-green-700 dark:text-green-300">Already on the account: {data.storedLicenseNames.join(", ")}</p>
           )}
           <FileUploadField
             label="Trade license"
@@ -381,17 +386,22 @@ export function PtwStandardForm() {
           timeError={errors.time}
           activityError={errors.workType}
           lockClassification
-          notice={errors.startDate ? (
-            <p className="mt-2 text-sm text-red-300">
-              {errors.startDate} <Link href="/ptw/emergency" className="underline">Open the emergency form</Link>
+          notice={errors.startDate || startTooSoon ? (
+            <p data-field-error role="alert" className="mt-2 text-sm font-medium text-red-600">
+              {errors.startDate || `Standard permits need 3 working days. The earliest start is ${minStartLabel}.`}{" "}
+              <Link href="/ptw/emergency" className="underline">Open the emergency form</Link>
             </p>
-          ) : null}
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Earliest start date: <span className="font-semibold text-foreground">{minStartLabel}</span> (3 working days)
+            </p>
+          )}
         />
         <Mark ok={Boolean(data.floorArea.trim())}>
           <Label>Floor / area *</Label>
           <Input className="mt-1" value={data.floorArea} onChange={(event) => setData({ ...data, floorArea: event.target.value })} placeholder="Building, floor, and area" />
         </Mark>
-        <FieldError message={errors.floorArea || errors.startDate} />
+        <FieldError message={errors.floorArea} />
       </section>
 
       <section className="space-y-3 rounded-2xl bg-white/5 p-4">
@@ -459,9 +469,11 @@ export function PtwStandardForm() {
       <FieldError message={errors.submit} />
       <Button type="submit" className="w-full" disabled={submitting}>{submitting ? "Submitting…" : "Submit"}</Button>
       {!companyOk || !scopeOk || !peopleOk || !signOk ? (
-        <p className="text-center text-xs text-red-300">Complete every red field before submitting.</p>
+        <p className="text-center text-xs font-medium text-red-600">
+          {startTooSoon ? `The start date is too early. The earliest start is ${minStartLabel}.` : "Complete every red field before submitting."}
+        </p>
       ) : (
-        <p className="text-center text-xs text-green-300">Required details are complete. You can submit.</p>
+        <p className="text-center text-xs font-medium text-green-700">Required details are complete. You can submit.</p>
       )}
     </form>
   );

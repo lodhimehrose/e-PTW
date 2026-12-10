@@ -112,7 +112,7 @@ export function AdminProfileForm({
             setTest(null);
             const result = await sendTestEmail();
             setTesting(false);
-            setTest(result.ok ? { tone: "ok", text: `Test email sent to ${result.to}. Check your inbox.` } : { tone: "error", text: result.error });
+            setTest(result.ok ? { tone: "ok", text: `Test email sent to ${result.to} through ${result.service}. Check your inbox.` } : { tone: "error", text: result.error });
           }}
         >
           {testing ? "Sending…" : "Send test email"}

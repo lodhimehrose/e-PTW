@@ -7,6 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { uploadBuffer, uploadDataUrl } from "@/lib/storage";
 import { formDisplayName, sendEmail } from "@/lib/email/send";
+import { waitUntil } from "@vercel/functions";
 import { SUBMISSION_ALERT_RECIPIENTS } from "@/lib/constants";
 import { randomUUID } from "crypto";
 
@@ -393,30 +394,35 @@ export async function submitForm(payload: SubmitPayload) {
     ? `<p>A ${payload.type === "ptw_emergency" ? "emergency" : "contractor"} gate pass <strong>${gateRef}</strong> was created from these details. It is approved when this permit is approved.</p>`
     : "";
 
-  const mailed = await sendEmail({
-    to: SUBMISSION_ALERT_RECIPIENTS,
-    subject: `${urgent}New ${formName} – ${payload.companyName} – ${refNo}`,
-    html: `<p><strong>${payload.companyName}</strong> submitted a ${formName}.</p>
-      <p>Reference: <strong>${refNo}</strong></p>
-      ${gateLine}
-      <p>Contact: ${payload.contactEmail}</p>
-      <p>Location: ${payload.building ?? "—"}</p>
-      <p>Workers: ${workers?.length ?? 0}</p>
-      <p><a href="${site}/admin/submissions/${submissionId}">Open this submission</a></p>
-      <p><a href="${site}/api/pdf/${refNo}?token=${verifyToken}">Download the form PDF</a></p>`,
-  });
-  const emailWarning = mailed.ok
-    ? ""
-    : "skipped" in mailed
-      ? "The permit was saved, but the EHS notification email was not sent because the mail service is not configured."
-      : `The permit was saved, but the EHS notification email failed: ${mailed.error}`;
-
-  await supabase.from("audit_log").insert({
-    submission_id: submissionId,
-    action: "submitted",
-    note: emailWarning || `Contractor submission received and emailed to ${SUBMISSION_ALERT_RECIPIENTS.join(", ")}`,
-    actor: payload.contactEmail,
-  });
+  // Email EHS in the background so the contractor sees the confirmation straight away.
+  const notifyEhs = async () => {
+    const mailed = await sendEmail({
+      to: SUBMISSION_ALERT_RECIPIENTS,
+      subject: `${urgent}New ${formName} – ${payload.companyName} – ${refNo}`,
+      html: `<p><strong>${payload.companyName}</strong> submitted a ${formName}.</p>
+        <p>Reference: <strong>${refNo}</strong></p>
+        ${gateLine}
+        <p>Contact: ${payload.contactEmail}</p>
+        <p>Location: ${payload.building ?? "—"}</p>
+        <p>Workers: ${workers?.length ?? 0}</p>
+        <p><a href="${site}/admin/submissions/${submissionId}">Open this submission</a></p>
+        <p><a href="${site}/api/pdf/${refNo}?token=${verifyToken}">Download the form PDF</a></p>`,
+    }).catch((error) => ({ ok: false as const, error: error instanceof Error ? error.message : String(error) }));
+    const warning = mailed.ok
+      ? ""
+      : "skipped" in mailed
+        ? "The permit was saved, but the EHS notification email was not sent because the mail service is not configured."
+        : `The permit was saved, but the EHS notification email failed: ${"error" in mailed ? mailed.error : "unknown error"}`;
+    if (warning) console.error(warning);
+    await supabase.from("audit_log").insert({
+      submission_id: submissionId,
+      action: "submitted",
+      note: warning || `Contractor submission received and emailed to ${SUBMISSION_ALERT_RECIPIENTS.join(", ")}`,
+      actor: payload.contactEmail,
+    });
+  };
+  waitUntil(notifyEhs());
+  const emailWarning = "";
 
   revalidatePath("/admin");
   return { ok: true as const, refNo: row.ref_no as string, id: submissionId, emailWarning };

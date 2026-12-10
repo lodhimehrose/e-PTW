@@ -80,7 +80,7 @@ export function OfficialFormView({
     <article className="official-form max-w-full overflow-x-auto text-slate-900" style={{ colorScheme: "light", background: "#fff" }}>
       <div className="official-sheet min-w-0 border border-[#808080] bg-white sm:min-w-[760px]" style={{ background: "#fff" }}>
         <header className="official-head grid grid-cols-1 items-center gap-3 border-b border-[#808080] p-3 sm:grid-cols-[110px_1fr_210px]">
-          <img src="/sma-logo.jpg" alt="Sharjah Maritime Academy" className="h-20 w-auto object-contain" />
+          <img src="/sma-emblem.png" alt="Sharjah Maritime Academy" className="h-20 w-auto object-contain" />
           <div>
             <p className="text-[11px] font-bold tracking-[0.14em] text-[#13294B]">SHARJAH MARITIME ACADEMY</p>
             <h2 className="text-lg font-bold text-[#13294B]">{form.title}</h2>

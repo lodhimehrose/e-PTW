@@ -66,12 +66,12 @@ export function AdminLoginForm() {
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
           <Image
-            src="/sma-logo.jpg"
+            src="/sma-emblem.png"
             alt="Sharjah Maritime Academy"
             width={64}
             height={64}
             priority
-            className="h-16 w-16 rounded-full bg-[#f7f3ea] object-cover shadow-gold ring-2 ring-sma-gold ring-offset-2 ring-offset-sma-navy"
+            className="h-20 w-20 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)]"
           />
           <div>
             <p className="text-sm font-semibold">Sharjah Maritime Academy</p>
@@ -93,11 +93,11 @@ export function AdminLoginForm() {
           <div className="mb-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 lg:hidden">
               <Image
-                src="/sma-logo.jpg"
+                src="/sma-emblem.png"
                 alt="Sharjah Maritime Academy"
                 width={48}
                 height={48}
-                className="h-12 w-12 rounded-full object-cover ring-2 ring-sma-gold"
+                className="h-14 w-14 object-contain"
               />
               <div>
                 <p className="text-sm font-semibold text-foreground">SMA e-Permit</p>
