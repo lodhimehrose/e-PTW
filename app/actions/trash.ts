@@ -11,7 +11,7 @@ function refresh() {
 }
 
 export async function moveToTrash(id: string) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("delete");
   const supabase = createServiceClient();
   const { error } = await supabase
     .from("submissions")
@@ -24,7 +24,7 @@ export async function moveToTrash(id: string) {
 }
 
 export async function restoreFromTrash(id: string) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("delete");
   const supabase = createServiceClient();
   const { error } = await supabase.from("submissions").update({ deleted_at: null }).eq("id", id);
   if (error) return { ok: false as const, error: "Could not restore this submission." };
@@ -34,7 +34,7 @@ export async function restoreFromTrash(id: string) {
 }
 
 export async function deleteForever(id: string) {
-  await requireAdmin();
+  await requireAdmin("delete");
   const supabase = createServiceClient();
   const { data } = await supabase.from("submissions").select("id, deleted_at").eq("id", id).maybeSingle();
   if (!data?.deleted_at) return { ok: false as const, error: "Move it to Deleted first." };
@@ -48,7 +48,7 @@ export async function deleteForever(id: string) {
 }
 
 export async function emptyTrash() {
-  await requireAdmin();
+  await requireAdmin("delete");
   const supabase = createServiceClient();
   const { data } = await supabase.from("submissions").select("id").not("deleted_at", "is", null).limit(1000);
   try {

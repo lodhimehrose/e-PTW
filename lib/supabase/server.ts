@@ -37,14 +37,19 @@ export async function createAuthServerClient() {
   );
 }
 
-export async function requireAdmin() {
+/**
+ * Allow the main EHS officer account and active team users. When a permission is given,
+ * the team user must have it.
+ */
+export async function requireAdmin(permission?: import("@/lib/team").Permission) {
   const supabase = await createAuthServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-  if (!user || user.email?.toLowerCase() !== adminEmail) {
+  const { staffFor, can } = await import("@/lib/team");
+  const staff = await staffFor(user);
+  if (!user || !staff || !can(staff, permission ?? "view")) {
     throw new Error("Unauthorized");
   }
-  return { supabase, user };
+  return { supabase, user, staff };
 }

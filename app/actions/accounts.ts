@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { requireAdmin, createServiceClient } from "@/lib/supabase/server";
 
 export async function openContractorAccount(userId: string) {
-  await requireAdmin();
+  const { staff } = await requireAdmin();
+  if (!staff.isOwner) throw new Error("Unauthorized");
   const supabase = createServiceClient();
   const { data, error } = await supabase.auth.admin.getUserById(userId);
   if (error || !data.user?.email) {
@@ -22,7 +23,8 @@ export async function openContractorAccount(userId: string) {
 }
 
 export async function exitContractorAccount() {
-  await requireAdmin();
+  const { staff } = await requireAdmin();
+  if (!staff.isOwner) throw new Error("Unauthorized");
   const cookieStore = await cookies();
   cookieStore.delete("sma_act_as");
   redirect("/admin");

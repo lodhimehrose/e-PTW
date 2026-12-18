@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createAuthServerClient, createServiceClient } from "@/lib/supabase/server";
+import { can, staffFor } from "@/lib/team";
 import { StatusBadge } from "@/components/status-badge";
 import { SubmissionActions } from "@/components/admin/submission-actions";
 import { EditSubmissionForm, IssueGatePassForm } from "@/components/admin/submission-tools";
@@ -7,6 +8,7 @@ import { getSignedUrl } from "@/lib/storage";
 import { EhsqClassification } from "@/components/admin/ehsq-classification";
 import { GatePassEditor } from "@/components/admin/gate-pass-editor";
 import { OfficialFormView } from "@/components/admin/official-form-view";
+import { loadFormRecord } from "@/lib/forms/record";
 import { AdminSignOff } from "@/components/admin/admin-sign-off";
 import { MoveToTrashButton, TrashRowActions } from "@/components/admin/trash-buttons";
 import { TRASH_DAYS } from "@/lib/trash";
@@ -35,6 +37,12 @@ export default async function SubmissionDetailPage({
   searchParams: { tab?: string };
 }) {
   const supabase = createServiceClient();
+  const auth = await createAuthServerClient();
+  const { data: { user: me } } = await auth.auth.getUser();
+  const staff = await staffFor(me);
+  const mayApprove = can(staff, "approve");
+  const mayEdit = can(staff, "edit");
+  const mayDelete = can(staff, "delete");
   const { data: sub } = await supabase
     .from("submissions")
     .select("*, workers(*), documents(*), vehicles(*), tools(*), revalidations(*), gate_logs(*)")
@@ -98,34 +106,24 @@ export default async function SubmissionDetailPage({
 
   const tab = searchParams.tab || "permit";
   const gate = linkedGate;
-  const shown = tab === "gate" && gate ? gate : sub;
-  const rawGateData = (gate?.data ?? {}) as Record<string, unknown>;
-  const leadWorker = (sub.workers ?? [])[0] as { full_name?: string; mobile?: string } | undefined;
-  const clock = (value: unknown) => {
-    const text = String(value || "");
-    if (text.includes("T")) return text.slice(11, 16);
-    return text.length === 5 ? text : "";
+
+  // Load each form with its values filled in (a gate pass also takes details from its permit).
+  const signed = async (path: string | null) => {
+    if (!path) return null;
+    try {
+      return await getSignedUrl(path);
+    } catch {
+      return null;
+    }
   };
-  const shownData = gate
-    ? {
-        ...rawGateData,
-        tradeLicenseNo: rawGateData.tradeLicenseNo || data.tradeLicenseNo,
-        tradeLicenseExpiry: rawGateData.tradeLicenseExpiry || data.tradeLicenseExpiry,
-        permitType: rawGateData.permitType || (sub.type === "ptw_emergency" ? "Emergency" : "Standard"),
-        sourcePermit: rawGateData.sourcePermit || sub.ref_no,
-        supervisorName: rawGateData.supervisorName || data.supervisorName || leadWorker?.full_name || "",
-        supervisorPhone: rawGateData.supervisorPhone || data.supervisorPhone || leadWorker?.mobile || "",
-        department: rawGateData.department || data.department,
-        purpose: rawGateData.purpose || data.workDescription || data.description || data.riskOther || "",
-        entryFrom: rawGateData.entryFrom || String(gate.start_at || sub.start_at || "").slice(0, 10),
-        entryTo: rawGateData.entryTo || String(gate.end_at || sub.end_at || "").slice(0, 10),
-        hoursFrom: rawGateData.hoursFrom || data.timeFrom || clock(sub.start_at),
-        hoursTo: rawGateData.hoursTo || data.timeTo || clock(sub.end_at),
-        workerCount: (gate.workers ?? []).length,
-        maxWorkers: gate.max_workers ?? data.maxWorkers ?? (gate.workers ?? []).length,
-        declarantName: rawGateData.declarantName || data.declarantName,
-      }
-    : ((shown.data ?? {}) as Record<string, unknown>);
+  const viewFor = async (key: string) => {
+    const record = await loadFormRecord(supabase, { id: key });
+    if (!record) return null;
+    const docs = await Promise.all(record.documents.map(async (doc) => ({ file_name: doc.file_name, href: await signed(doc.file_url) })));
+    return { record, docs, signatureUrl: await signed(record.signaturePath) };
+  };
+  const permitView = tab === "permit" ? await viewFor(sub.id) : null;
+  const gateView = tab === "gate" && gate ? await viewFor(gate.id) : null;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -135,7 +133,7 @@ export default async function SubmissionDetailPage({
             This submission is in <Link href="/admin/deleted" className="font-semibold underline">Deleted</Link>. It will be
             removed permanently {TRASH_DAYS} days after it was deleted.
           </span>
-          <TrashRowActions id={sub.id} />
+          {mayDelete && <TrashRowActions id={sub.id} />}
         </div>
       )}
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -152,7 +150,7 @@ export default async function SubmissionDetailPage({
         <div className="flex flex-wrap items-center gap-3">
           <a href={`/api/pdf/${sub.ref_no}`} className="text-sm underline">Download PDF</a>
           <Link href="/admin/submissions" className="text-sm underline">Back to list</Link>
-          {!sub.deleted_at && <MoveToTrashButton id={sub.id} redirectTo="/admin/submissions" />}
+          {!sub.deleted_at && mayDelete && <MoveToTrashButton id={sub.id} redirectTo="/admin/submissions" />}
         </div>
       </div>
       <nav className="flex flex-wrap gap-2 text-sm">
@@ -168,48 +166,43 @@ export default async function SubmissionDetailPage({
         ))}
       </nav>
 
-      {tab === "permit" && (
-      <OfficialFormView
-        type={sub.type}
-        refNo={sub.ref_no}
-        status={sub.status}
-        companyName={sub.company_name ?? ""}
-        contactEmail={sub.contact_email ?? ""}
-        building={sub.building ?? ""}
-        startAt={sub.start_at}
-        endAt={sub.end_at}
-        data={data}
-        workers={sub.workers ?? []}
-        vehicles={sub.vehicles ?? []}
-        tools={sub.tools ?? []}
-        gateLogs={sub.gate_logs ?? []}
-        signatureUrl={signatureUrl}
-        documents={documents}
-      />
+      {tab === "permit" && permitView && (
+        <OfficialFormView
+          type={permitView.record.type}
+          refNo={permitView.record.refNo}
+          status={permitView.record.status}
+          values={permitView.record.values}
+          approval={permitView.record.approval}
+          workers={permitView.record.workers}
+          vehicles={permitView.record.vehicles}
+          tools={permitView.record.tools}
+          gateLogs={permitView.record.gateLogs}
+          signatureUrl={permitView.signatureUrl}
+          documents={permitView.docs}
+        />
       )}
 
       {tab === "gate" && gate && (
         <div className="space-y-4">
-          <OfficialFormView
-            type={gate.type}
-            refNo={gate.ref_no}
-            status={gate.status}
-            companyName={gate.company_name ?? ""}
-            contactEmail={gate.contact_email ?? ""}
-            building={gate.building ?? ""}
-            startAt={gate.start_at}
-            endAt={gate.end_at}
-            data={shownData}
-            workers={gate.workers ?? []}
-            vehicles={(gate.vehicles ?? []).length ? gate.vehicles : (sub.vehicles ?? [])}
-            tools={gate.tools ?? []}
-            gateLogs={gate.gate_logs ?? []}
-            documents={documents}
-          />
-          {["draft", "pending"].includes(gate.status) && (
+          {gateView && (
+            <OfficialFormView
+              type={gateView.record.type}
+              refNo={gateView.record.refNo}
+              status={gateView.record.status}
+              values={gateView.record.values}
+              approval={gateView.record.approval}
+              workers={gateView.record.workers}
+              vehicles={gateView.record.vehicles}
+              tools={gateView.record.tools}
+              gateLogs={gateView.record.gateLogs}
+              signatureUrl={gateView.signatureUrl}
+              documents={gateView.docs}
+            />
+          )}
+          {mayEdit && ["draft", "pending"].includes(gate.status) && (
             <GatePassEditor
               id={gate.id}
-              purpose={String(shownData.purpose || "")}
+              purpose={String(gateView?.record.values.purpose || "")}
               building={gate.building ?? ""}
               maxWorkers={gate.max_workers ?? (gate.workers ?? []).length}
               workers={gate.workers ?? []}
@@ -250,31 +243,33 @@ export default async function SubmissionDetailPage({
       </section>
       )}
 
-      {sub.type !== "gate_pass" && (
+      {mayEdit && sub.type !== "gate_pass" && (
         <EhsqClassification
           id={sub.id}
-          workType={data.workType}
-          lightWorks={data.lightWorks}
-          criticalWorks={data.criticalWorks}
-          safetyControls={data.safetyControls}
-          safetyOther={data.safetyOther}
-          criticalOther={data.criticalOther}
+          workType={data.ehsqWorkType ?? data.workType}
+          lightWorks={data.ehsqLightWorks ?? data.lightWorks}
+          criticalWorks={data.ehsqCriticalWorks ?? data.criticalWorks}
+          safetyControls={data.ehsqSafetyControls ?? data.safetyControls}
+          safetyOther={data.ehsqSafetyOther ?? data.safetyOther}
+          criticalOther={data.ehsqCriticalOther ?? data.criticalOther}
           showSafety
         />
       )}
-      {sub.type !== "gate_pass" && <AdminSignOff id={sub.id} data={data} />}
+      {mayEdit && sub.type !== "gate_pass" && <AdminSignOff id={sub.id} data={data} />}
 
-      <SubmissionActions id={sub.id} type={sub.type} />
+      {mayApprove && <SubmissionActions id={sub.id} type={sub.type} />}
 
-      <EditSubmissionForm
-        id={sub.id}
-        companyName={sub.company_name ?? ""}
-        contactEmail={sub.contact_email ?? ""}
-        building={sub.building ?? ""}
-        fields={editable}
-      />
+      {mayEdit && (
+        <EditSubmissionForm
+          id={sub.id}
+          companyName={sub.company_name ?? ""}
+          contactEmail={sub.contact_email ?? ""}
+          building={sub.building ?? ""}
+          fields={editable}
+        />
+      )}
 
-      {sub.type !== "gate_pass" && (
+      {mayEdit && sub.type !== "gate_pass" && (
         <IssueGatePassForm
           permitId={sub.id}
           companyName={sub.company_name ?? ""}

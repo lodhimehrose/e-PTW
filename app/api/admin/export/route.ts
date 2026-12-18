@@ -6,7 +6,7 @@ import { createdAtBounds } from "@/lib/date-range";
 
 export async function GET(request: Request) {
   try {
-    await requireAdmin();
+    await requireAdmin("export");
   } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

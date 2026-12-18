@@ -2,16 +2,18 @@
 
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { AdminSidebar, adminLinks } from "./sidebar";
+import { AdminSidebar, linksFor, type AdminMe } from "./sidebar";
 import { AccountSwitcher } from "./account-switcher";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 export function AdminShell({
   children,
   accounts,
+  me,
 }: {
   children: React.ReactNode;
   accounts: { id: string; email: string; name: string }[];
+  me: AdminMe;
 }) {
   const path = usePathname();
   if (path === "/admin/login") {
@@ -19,7 +21,7 @@ export function AdminShell({
   }
   return (
     <div className="flex min-h-screen bg-background">
-      <AdminSidebar accounts={accounts} />
+      <AdminSidebar accounts={accounts} me={me} />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="navy-surface space-y-3 px-4 py-3 text-white shadow-md md:hidden">
           <div className="flex items-center justify-between gap-3">
@@ -27,9 +29,9 @@ export function AdminShell({
             <ThemeToggle tone="onDark" />
             <SignOutButton redirectTo="/admin/login" className="border-white/25 text-white hover:bg-white/10" />
           </div>
-          <AccountSwitcher accounts={accounts} />
+          {me.isOwner && <AccountSwitcher accounts={accounts} />}
           <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 text-xs">
-            {adminLinks.map((l) => (
+            {linksFor(me).map((l) => (
               <Link
                 key={l.href}
                 href={l.href}

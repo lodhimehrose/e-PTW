@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isAdminEmail } from "@/lib/auth";
+import { staffFor } from "@/lib/team";
 import { createAuthServerClient } from "@/lib/supabase/server";
 
 async function adminUser() {
@@ -9,7 +9,7 @@ async function adminUser() {
   const {
     data: { user },
   } = await auth.auth.getUser();
-  if (!user || !isAdminEmail(user.email)) return { auth, user: null };
+  if (!user || !(await staffFor(user))) return { auth, user: null };
   return { auth, user };
 }
 

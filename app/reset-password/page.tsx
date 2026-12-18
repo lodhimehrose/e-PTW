@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { checkAdminAccess } from "@/app/actions/team";
 import { SiteShell } from "@/components/site-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +50,8 @@ export default function ResetPasswordPage() {
       setError(err.message);
       return;
     }
-    router.push(isAdmin ? "/admin" : "/portal");
+    const staff = isAdmin || (await checkAdminAccess()).ok;
+    router.push(staff ? "/admin" : "/portal");
     router.refresh();
   }
 

@@ -15,8 +15,10 @@ export async function requestPasswordReset(input: { email: string; kind: "admin"
   const adminEmail = (process.env.ADMIN_EMAIL || process.env.NEXT_PUBLIC_ADMIN_EMAIL || "").toLowerCase();
   const isAdmin = !!adminEmail && email === adminEmail;
 
-  // The admin page only resets the EHS officer account; the portal page only resets contractor accounts.
-  if ((input.kind === "admin" && !isAdmin) || (input.kind === "portal" && isAdmin)) {
+  // The admin page resets the EHS officer and team accounts; the portal page resets contractor accounts.
+  const { data: teamRow } = await createServiceClient().from("team_members").select("id").eq("email", email).eq("active", true).maybeSingle();
+  const isTeam = Boolean(teamRow);
+  if ((input.kind === "admin" && !isAdmin && !isTeam) || (input.kind === "portal" && isAdmin)) {
     return { ok: true as const, notice: GENERIC_NOTICE };
   }
 
@@ -33,7 +35,7 @@ export async function requestPasswordReset(input: { email: string; kind: "admin"
   const sent = await sendEmail({
     to: email,
     subject: "Reset your SMA e-Permit password",
-    html: `<p>We received a request to reset the password for your SMA e-Permit ${isAdmin ? "EHS officer" : "contractor"} account.</p>
+    html: `<p>We received a request to reset the password for your SMA e-Permit ${isAdmin ? "EHS officer" : isTeam ? "SMA team" : "contractor"} account.</p>
       <p><a href="${link}">Set a new password</a></p>
       <p>If you did not ask for this, you can ignore this email. Your password will not change.</p>`,
   });

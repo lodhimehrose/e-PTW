@@ -18,6 +18,7 @@ function brandHtml(body: string) {
 
 type EmailOptions = {
   to: string | string[];
+  cc?: string | string[];
   subject: string;
   html: string;
   attachments?: { filename: string; content: Buffer }[];
@@ -86,6 +87,7 @@ async function sendViaM365(cfg: NonNullable<ReturnType<typeof m365Config>>, opts
         subject: opts.subject,
         body: { contentType: "HTML", content: brandHtml(opts.html) },
         toRecipients: recipients,
+        ccRecipients: (opts.cc ? (Array.isArray(opts.cc) ? opts.cc : [opts.cc]) : []).map((address) => ({ emailAddress: { address } })),
         attachments: opts.attachments?.map((a) => ({
           "@odata.type": "#microsoft.graph.fileAttachment",
           name: a.filename,
@@ -129,6 +131,7 @@ export async function sendEmail(opts: EmailOptions) {
       await viaGmail.transport.sendMail({
         from: `"${process.env.EMAIL_FROM_NAME || "SMA e-Permit Portal"}" <${viaGmail.user}>`,
         to: opts.to,
+        cc: opts.cc,
         subject: opts.subject,
         html: brandHtml(opts.html),
         attachments: opts.attachments?.map((a) => ({ filename: a.filename, content: a.content })),
@@ -149,6 +152,7 @@ export async function sendEmail(opts: EmailOptions) {
   const { error } = await client.emails.send({
     from,
     to: opts.to,
+    cc: opts.cc,
     subject: opts.subject,
     html: brandHtml(opts.html),
     attachments: opts.attachments?.map((a) => ({

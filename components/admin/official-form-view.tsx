@@ -1,18 +1,15 @@
 import { formFor } from "@/lib/forms";
 import { selectedKeys, statementsFrom, type FormField } from "@/lib/forms/shared";
-import { FORM_07_UNDERTAKINGS } from "@/lib/forms/form-07";
+import { FORM_07_UNDERTAKINGS, CRITICAL_WORK_OPTIONS, LIGHT_WORK_OPTIONS } from "@/lib/forms/form-07";
+import { SAFETY_CONTROLS } from "@/lib/safety-controls";
+import { displayValue, ehsqClassification, otherText, type FormApproval } from "@/lib/forms/record";
 
 type Worker = { id?: string; full_name: string; trade: string; emirates_id: string; eid_expiry: string; mobile?: string };
-type Vehicle = { id: string; vehicle_type: string | null; plate_no: string | null; driver_name: string | null };
-type Tool = { id: string; description: string | null; quantity: string | null; serial_id: string | null };
-type GateLog = { id: string; logged_on?: string; direction?: string; note?: string; created_at?: string };
+type Vehicle = { id?: string; vehicle_type: string | null; plate_no: string | null; driver_name: string | null };
+type Tool = { id?: string; description: string | null; quantity: string | null; serial_id: string | null };
+type GateLog = { id?: string; logged_on?: string; direction?: string; note?: string; created_at?: string };
 
-function text(value: unknown) {
-  if (value == null || value === "") return "";
-  if (Array.isArray(value)) return value.map((item) => (typeof item === "object" ? "" : String(item))).filter(Boolean).join(", ");
-  if (typeof value === "boolean") return value ? "Yes" : "No";
-  return String(value);
-}
+const text = displayValue;
 
 function Box({ on }: { on: boolean }) {
   return (
@@ -26,12 +23,8 @@ export function OfficialFormView({
   type,
   refNo,
   status,
-  companyName,
-  contactEmail,
-  building,
-  startAt,
-  endAt,
-  data,
+  values,
+  approval,
   workers,
   vehicles = [],
   tools = [],
@@ -42,12 +35,9 @@ export function OfficialFormView({
   type: string;
   refNo: string;
   status: string;
-  companyName: string;
-  contactEmail: string;
-  building: string;
-  startAt: string | null;
-  endAt: string | null;
-  data: Record<string, unknown>;
+  /** Values under the form's keys, from loadFormRecord. */
+  values: Record<string, unknown>;
+  approval?: FormApproval | null;
   workers: Worker[];
   vehicles?: Vehicle[];
   tools?: Tool[];
@@ -55,22 +45,10 @@ export function OfficialFormView({
   signatureUrl?: string | null;
   documents?: { file_name: string | null; href: string | null }[];
 }) {
-  const form = formFor(type, data);
-  const values: Record<string, unknown> = {
-    ...data,
-    companyName: companyName || data.companyName,
-    building: building || data.building,
-    applicantEmail: data.applicantEmail || contactEmail,
-    contactEmail,
-    startDate: data.startDate || startAt,
-    endDate: data.endDate || endAt,
-    entryFrom: data.entryFrom || startAt,
-    entryTo: data.entryTo || endAt,
-    maxWorkers: data.maxWorkers || workers.length,
-    workerCount: workers.length,
-    permitType: String(data.form || "").includes("08A") || type === "ptw_emergency" ? "Emergency" : "Standard",
-  };
-  const statements = statementsFrom(data.undertakings, FORM_07_UNDERTAKINGS);
+  const form = formFor(type, values);
+  const ehsq = ehsqClassification(values);
+  const approvedLike = Boolean(approval);
+  const statements = statementsFrom(values.undertakings, FORM_07_UNDERTAKINGS);
 
   function fieldValue(field: FormField) {
     return values[field.key];
@@ -97,7 +75,7 @@ export function OfficialFormView({
           {form.instructions.map((line) => <p key={line}>{line}</p>)}
         </div>
 
-        {form.sections.map((section) => (
+        {form.sections.filter((section) => section.id !== "approval" || !approvedLike).map((section) => (
           <section key={section.id}>
             <div className="grid grid-cols-[120px_1fr] bg-[#13294B] text-white">
               <p className="px-2 py-1 text-[11px] font-bold">{section.code}</p>
@@ -158,12 +136,13 @@ export function OfficialFormView({
                           </span>
                         ))}
                       </div>
+                      {otherText(values, field.key) && <p className="mt-1 text-[11px] text-slate-900">Others: {otherText(values, field.key)}</p>}
                     </div>
                   );
                 }
                 if (field.type === "statement") {
                   const match = statements.find((item) => item.text === field.label);
-                  const accepted = match ? match.accepted : false;
+                  const accepted = match ? match.accepted : Boolean(values[field.key] || values.declarantName);
                   return (
                     <p key={field.key} className="border border-[#808080] px-2 py-1 text-[11px] leading-5 text-slate-900" style={{ gridColumn: "1 / -1" }}>
                       <Box on={accepted} /> {field.label}
@@ -171,7 +150,8 @@ export function OfficialFormView({
                   );
                 }
                 if (field.type === "signature") {
-                  const drawn = field.key === "signature" ? signatureUrl : text(values[field.key]);
+                  const raw = values[field.key];
+                  const drawn = field.key === "signature" ? signatureUrl : typeof raw === "string" && raw.startsWith("data:image") ? raw : "";
                   const caption = field.key === "signature" ? text(values.declarantName) : text(values[field.key.replace("Signature", "Name")]);
                   return (
                     <div key={field.key} className="border border-[#808080] p-2" style={{ gridColumn: "span 8 / span 8" }}>
@@ -203,6 +183,53 @@ export function OfficialFormView({
             </div>
           </section>
         ))}
+
+        {ehsq && (
+          <section>
+            <div className="grid grid-cols-[120px_1fr] bg-[#13294B] text-white">
+              <p className="px-2 py-1 text-[11px] font-bold">SMA USE</p>
+              <p className="px-2 py-1 text-[11px] font-bold">EHSQ WORK CLASSIFICATION</p>
+            </div>
+            {[
+              { label: "Type of work", options: ["Light Works", "Critical Works"], picked: ehsq.workType, other: "" },
+              { label: "Normal activity", options: LIGHT_WORK_OPTIONS, picked: ehsq.lightWorks, other: "" },
+              { label: "Critical works", options: CRITICAL_WORK_OPTIONS, picked: ehsq.criticalWorks, other: ehsq.criticalOther },
+              { label: "Safety controls confirmed", options: SAFETY_CONTROLS, picked: ehsq.safetyControls, other: ehsq.safetyOther },
+            ]
+              .filter((group) => group.picked.length || group.label === "Type of work")
+              .map((group) => (
+                <div key={group.label} className="border border-[#808080] p-2">
+                  <p className="mb-1 text-[11px] font-bold text-slate-700">{group.label}</p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1">
+                    {group.options.map((option) => (
+                      <span key={option} className="inline-flex items-center text-[11px] text-slate-900">
+                        <Box on={group.picked.map((item) => item.toLowerCase()).includes(option.toLowerCase())} /> {option}
+                      </span>
+                    ))}
+                  </div>
+                  {group.other && <p className="mt-1 text-[11px]">Others: {group.other}</p>}
+                </div>
+              ))}
+            {ehsq.by && <p className="border border-[#808080] px-2 py-1 text-[11px]">Classified by {ehsq.by}{ehsq.at ? ` on ${text(ehsq.at)}` : ""}</p>}
+          </section>
+        )}
+
+        {approval && (
+          <section>
+            <div className="grid grid-cols-[120px_1fr] bg-[#13294B] text-white">
+              <p className="px-2 py-1 text-[11px] font-bold">SMA APPROVAL</p>
+              <p className="px-2 py-1 text-[11px] font-bold">HEALTH &amp; SAFETY DECISION</p>
+            </div>
+            <div className="border border-[#808080] p-3 text-[12px] text-slate-900">
+              <p className="inline-block border-2 border-[#00A651] px-3 py-1 text-sm font-bold text-[#00A651]">
+                {approval.conditions ? "APPROVED WITH CONDITIONS" : "APPROVED"}
+              </p>
+              <p className="mt-2">Approved by: <strong>{approval.adminName}</strong></p>
+              <p>Date: {text(approval.signedAt)}</p>
+              {approval.conditions && <p>Conditions: {approval.conditions}</p>}
+            </div>
+          </section>
+        )}
 
         {form.hse.length > 0 && (
           <section className="hse-instructions">

@@ -3,12 +3,10 @@
 import { requireAdmin } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { renderSubmissionPdf } from "@/lib/pdf/render";
+import { buildSubmissionPdf } from "@/lib/pdf/build";
 import { uploadBuffer } from "@/lib/storage";
 import { formDisplayName, sendEmail } from "@/lib/email/send";
 import { APPROVAL_CONTACTS } from "@/lib/constants";
-import { SMA_EMBLEM_DATA_URL } from "@/lib/pdf/emblem";
-import QRCode from "qrcode";
 
 export type Decision = "approved" | "approved_with_conditions" | "rejected";
 
@@ -17,7 +15,7 @@ export async function decideSubmission(
   decision: Decision,
   note: string,
 ) {
-  const { user } = await requireAdmin();
+  const { user, staff } = await requireAdmin("approve");
   const supabase = createServiceClient();
 
   const { data: sub } = await supabase
@@ -32,7 +30,7 @@ export async function decideSubmission(
   }
 
   const { data: settings } = await supabase.from("settings").select("*").limit(1).single();
-  const adminName = settings?.admin_name || user.email || "EHS Officer";
+  const adminName = staff.isOwner ? settings?.admin_name || user.email || "EHS Officer" : staff.name;
 
   const status =
     decision === "rejected"
@@ -51,6 +49,7 @@ export async function decideSubmission(
       status,
       decision_note: note || null,
       approved_at: decision === "rejected" ? null : now,
+      data: { ...((sub.data as Record<string, unknown>) ?? {}), decidedBy: adminName, decidedByEmail: user.email ?? "" },
     })
     .eq("id", id);
   if (saved.error) return { ok: false as const, error: "Could not save the decision." };
@@ -74,52 +73,60 @@ export async function decideSubmission(
       .eq("type", "gate_pass");
   }
 
-  let approvedPdfPath: string | null = null;
-  let pdfBuf: Buffer | undefined;
   if (decision !== "rejected") {
+    // Build the complete approved permit (all details, ticks, signatures, approval and QR code).
+    const attachments: { filename: string; content: Buffer }[] = [];
     try {
-    const qrDataUrl = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 160 });
-    pdfBuf = await renderSubmissionPdf({
-      logoDataUrl: SMA_EMBLEM_DATA_URL,
-      refNo: sub.ref_no,
-      type: sub.type,
-      formTitle: formDisplayName(sub.type),
-      companyName: sub.company_name ?? "",
-      status,
-      data: (sub.data as Record<string, unknown>) ?? {},
-      workers: sub.workers ?? [],
-      approved: {
-        adminName,
-        signedAt: now,
-        conditions: decision === "approved_with_conditions" ? note : undefined,
-        qrDataUrl,
-      },
-    });
-    approvedPdfPath = `${id}/approved.pdf`;
-    await uploadBuffer(approvedPdfPath, pdfBuf, "application/pdf");
-    await supabase.from("submissions").update({ approved_pdf_url: approvedPdfPath }).eq("id", id);
+      const built = await buildSubmissionPdf(supabase, { id });
+      if (built) {
+        const approvedPdfPath = `${id}/approved.pdf`;
+        await uploadBuffer(approvedPdfPath, built.pdf, "application/pdf");
+        await supabase.from("submissions").update({ approved_pdf_url: approvedPdfPath }).eq("id", id);
+        attachments.push({ filename: `${sub.ref_no} ${formDisplayName(sub.type)} (approved).pdf`, content: built.pdf });
+      }
+      if (sub.type !== "gate_pass") {
+        const { data: gate } = await supabase
+          .from("submissions")
+          .select("id, ref_no, type")
+          .eq("linked_ref_no", sub.ref_no)
+          .eq("type", "gate_pass")
+          .is("deleted_at", null)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (gate) {
+          const gatePdf = await buildSubmissionPdf(supabase, { id: gate.id });
+          if (gatePdf) attachments.push({ filename: `${gate.ref_no} Gate Pass (approved).pdf`, content: gatePdf.pdf });
+        }
+      }
     } catch (error) {
       console.error("Approved PDF was not created", error);
-      pdfBuf = undefined;
     }
+
+    // To the person who submitted it, copied to Engr. Khalifa and SMA security.
+    const submitter = String(sub.contact_email || "").trim();
+    const copies = APPROVAL_CONTACTS.filter((address) => address.toLowerCase() !== submitter.toLowerCase());
     const approvedMail = await sendEmail({
-      to: [...APPROVAL_CONTACTS],
-      subject: `Approved – ${formDisplayName(sub.type)} ${sub.ref_no}`,
-      html: `<p><strong>${sub.company_name}</strong> — ${formDisplayName(sub.type)} <strong>${sub.ref_no}</strong> is approved.</p>
-        <p>Status: ${status.replace(/_/g, " ")}</p>
-        ${note ? `<p>Conditions: ${note}</p>` : ""}
-        <p>The matching gate pass is approved with this permit.</p>
-        <p><a href="${verifyUrl}">Verify permit</a></p>`,
-      attachments: pdfBuf ? [{ filename: `${sub.ref_no}-approved.pdf`, content: pdfBuf }] : undefined,
+      to: submitter ? [submitter] : [...copies],
+      cc: submitter ? [...copies] : undefined,
+      subject: `Approved – ${formDisplayName(sub.type)} ${sub.ref_no} – ${sub.company_name}`,
+      html: `<p>Dear ${sub.company_name},</p>
+        <p>Your ${formDisplayName(sub.type)} <strong>${sub.ref_no}</strong> has been <strong>${status === "approved_with_conditions" ? "approved with conditions" : "approved"}</strong> by ${adminName}.</p>
+        ${note ? `<p><strong>Conditions:</strong> ${note}</p>` : ""}
+        <p>The signed permit is attached${attachments.length > 1 ? ", together with the gate pass" : ""}. Keep a copy on site and show the QR code at the gate.</p>
+        <p><a href="${verifyUrl}">Check this permit online</a></p>`,
+      attachments: attachments.length ? attachments : undefined,
     });
     if (!approvedMail.ok) console.error("Approval email was not sent", approvedMail);
   } else if (sub.contact_email) {
+    // Rejections go only to the person who submitted the request.
     const rejectedMail = await sendEmail({
       to: sub.contact_email,
-      subject: `Not approved – ${sub.ref_no}`,
-      html: `<p><strong>${sub.company_name}</strong> — ${formDisplayName(sub.type)} <strong>${sub.ref_no}</strong> was not approved.</p>
+      subject: `Not approved – ${formDisplayName(sub.type)} ${sub.ref_no}`,
+      html: `<p>Dear ${sub.company_name},</p>
+        <p>Your ${formDisplayName(sub.type)} <strong>${sub.ref_no}</strong> was not approved.</p>
         <p><strong>Reason:</strong> ${note}</p>
-        <p><a href="${site}">Submit again</a></p>`,
+        <p>Please correct the points above and <a href="${site}">submit a new request</a>.</p>`,
     });
     if (!rejectedMail.ok) console.error("Rejection email was not sent", rejectedMail);
   }
@@ -135,7 +142,7 @@ export async function updateSubmissionStatus(
   status: string,
   note?: string,
 ) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("approve");
   const supabase = createServiceClient();
   await supabase
     .from("submissions")
@@ -164,7 +171,7 @@ export async function addRevalidation(
   workersOnSite: number,
   remarks: string,
 ) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("gate");
   const supabase = createServiceClient();
   await supabase.from("revalidations").insert({
     submission_id: submissionId,
@@ -194,7 +201,7 @@ export async function addGateLog(
     guardName: string;
   },
 ) {
-  await requireAdmin();
+  await requireAdmin("gate");
   const supabase = createServiceClient();
   await supabase.from("gate_logs").insert({
     submission_id: submissionId,
@@ -218,7 +225,7 @@ export async function saveSettings(form: {
   emergencyMaxHours: number;
   buildings: string;
 }) {
-  await requireAdmin();
+  await requireAdmin("settings");
   const supabase = createServiceClient();
   const { data: row } = await supabase.from("settings").select("id").limit(1).single();
   const buildings = form.buildings
@@ -251,7 +258,7 @@ export async function updateSubmissionFields(
     data: Record<string, string>;
   },
 ) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("edit");
   const supabase = createServiceClient();
   const { data: sub } = await supabase
     .from("submissions")
@@ -294,7 +301,7 @@ export async function issueGatePass(
     entryTo: string;
   },
 ) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("edit");
   const supabase = createServiceClient();
   const { data: permit } = await supabase
     .from("submissions")
@@ -350,7 +357,7 @@ export async function saveAdminSignatures(
   id: string,
   input: { fmName: string; fmSignature?: string; securityName: string; securitySignature?: string; ehsqName: string; ehsqSignature?: string },
 ) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("edit");
   const supabase = createServiceClient();
   const { data: current } = await supabase.from("submissions").select("data").eq("id", id).single();
   if (!current) return { ok: false as const, error: "Not found" };
@@ -382,7 +389,7 @@ export async function saveWorkClassification(
   id: string,
   input: { workType: string[]; lightWorks: string[]; criticalWorks: string[]; safetyControls?: string[]; safetyOther?: string; criticalOther?: string },
 ) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("edit");
   const supabase = createServiceClient();
   const { data: current } = await supabase.from("submissions").select("data").eq("id", id).single();
   if (!current) return { ok: false as const, error: "Not found" };
@@ -391,12 +398,15 @@ export async function saveWorkClassification(
     .update({
       data: {
         ...((current.data as Record<string, unknown>) ?? {}),
-        workType: input.workType,
-        lightWorks: input.lightWorks,
-        criticalWorks: input.criticalWorks,
-        safetyControls: input.safetyControls ?? [],
-        safetyOther: input.safetyOther || "",
-        criticalOther: input.criticalOther || "",
+        // Kept apart from the contractor's own ticks, so both show on the permit.
+        ehsqWorkType: input.workType,
+        ehsqLightWorks: input.lightWorks,
+        ehsqCriticalWorks: input.criticalWorks,
+        ehsqSafetyControls: input.safetyControls ?? [],
+        ehsqSafetyOther: input.safetyOther || "",
+        ehsqCriticalOther: input.criticalOther || "",
+        ehsqClassifiedBy: user.email || "",
+        ehsqClassifiedAt: new Date().toISOString(),
       },
       updated_at: new Date().toISOString(),
     })
@@ -415,7 +425,7 @@ export async function saveGatePass(
   id: string,
   input: { purpose: string; building: string; workers: { id: string; fullName: string; trade: string; mobile: string }[] },
 ) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("edit");
   const supabase = createServiceClient();
   const { data: current } = await supabase.from("submissions").select("data, status").eq("id", id).single();
   if (!current) return { ok: false as const, error: "Not found" };

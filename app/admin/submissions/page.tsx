@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { DateRangeFilter } from "@/components/admin/date-range-filter";
 import { createdAtBounds } from "@/lib/date-range";
 import { MoveToTrashButton } from "@/components/admin/trash-buttons";
+import { createAuthServerClient } from "@/lib/supabase/server";
+import { can, staffFor } from "@/lib/team";
 
 /** Status filters. "approved" also covers "approved with conditions". */
 const STATUS_FILTERS: { key: string; label: string; statuses: string[] }[] = [
@@ -39,6 +41,9 @@ export default async function SubmissionsPage({
 }: {
   searchParams: { type?: string; status?: string; q?: string; from?: string; to?: string };
 }) {
+  const auth = await createAuthServerClient();
+  const { data: { user: me } } = await auth.auth.getUser();
+  const mayDelete = can(await staffFor(me), "delete");
   const supabase = createServiceClient();
   const { start, end } = createdAtBounds(searchParams.from, searchParams.to);
   const statusFilter = STATUS_FILTERS.find((f) => f.key === searchParams.status);
@@ -176,9 +181,11 @@ export default async function SubmissionsPage({
                     Open
                   </Link>
                   <a href={`/api/pdf/${s.ref_no}`} className="ml-3 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground hover:bg-sma-navy hover:text-white">PDF</a>
-                  <span className="ml-3 inline-block align-middle">
-                    <MoveToTrashButton id={s.id} />
-                  </span>
+                  {mayDelete && (
+                    <span className="ml-3 inline-block align-middle">
+                      <MoveToTrashButton id={s.id} />
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}

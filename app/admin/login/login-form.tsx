@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { checkAdminAccess } from "@/app/actions/team";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,36 +23,22 @@ export function AdminLoginForm() {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const allowed = (
-      process.env.NEXT_PUBLIC_ADMIN_EMAIL ?? "lodhimehrose@gmail.com"
-    ).toLowerCase();
-    if (email.toLowerCase() !== allowed) {
-      setError("Only the designated EHS officer account may sign in.");
-      setLoading(false);
-      return;
-    }
     const supabase = createClient();
-    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.toLowerCase();
-    if (adminEmail && email.toLowerCase() !== adminEmail) {
-      setLoading(false);
-      setError("This account is not authorized for admin access.");
-      return;
-    }
     const { error: err } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
-    setLoading(false);
     if (err) {
+      setLoading(false);
       setError(err.message);
       return;
     }
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (adminEmail && user?.email?.toLowerCase() !== adminEmail) {
+    // Only the EHS officer and team users added in Team may open the admin panel.
+    const access = await checkAdminAccess();
+    setLoading(false);
+    if (!access.ok) {
       await supabase.auth.signOut();
-      setError("Only the EHS officer email may access the admin panel.");
+      setError("This account does not have admin access. Ask the EHS officer to add you in Team.");
       return;
     }
     router.push(next);
@@ -83,7 +70,7 @@ export function AdminLoginForm() {
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-sma-gold-light">EHS officer access</p>
           <h1 className="mt-4 max-w-md text-5xl font-extrabold leading-[1.08] tracking-tight">Review permits, gate passes, and approvals.</h1>
           <p className="mt-4 max-w-md text-sm leading-6 text-white/75">
-            Only the designated Health, Safety and Environment account can open the admin panel.
+            Only the EHS officer and SMA team users added by the EHS officer can open the admin panel.
           </p>
         </div>
         <p className="relative text-xs tracking-wide text-white/50">SMA e-Permit Portal</p>
@@ -106,7 +93,7 @@ export function AdminLoginForm() {
             </div>
           </div>
           <h2 className="text-3xl font-extrabold tracking-tight text-foreground">Sign in</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Use the EHS officer email and password.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Use your EHS officer or SMA team email and password.</p>
           <form onSubmit={onSubmit} className="mt-7 space-y-5">
             <div>
               <Label>Email</Label>

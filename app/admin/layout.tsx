@@ -1,5 +1,6 @@
 import { AdminShell } from "@/components/admin/admin-shell";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createAuthServerClient, createServiceClient } from "@/lib/supabase/server";
+import { staffFor, ALL_PERMISSIONS, type Permission } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,15 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   let accounts: { id: string; email: string; name: string }[] = [];
+  let me: { name: string; role: string; isOwner: boolean; permissions: Permission[] } = { name: "EHS Officer", role: "EHS Officer", isOwner: false, permissions: ["view"] };
+  try {
+    const auth = await createAuthServerClient();
+    const { data: { user } } = await auth.auth.getUser();
+    const staff = await staffFor(user);
+    if (staff) me = { name: staff.name, role: staff.isOwner ? "EHS Officer" : staff.role, isOwner: staff.isOwner, permissions: staff.isOwner ? ALL_PERMISSIONS : staff.permissions };
+  } catch {
+    // Signed out (login page).
+  }
   try {
     const supabase = createServiceClient();
     const { data } = await supabase.auth.admin.listUsers({ perPage: 200 });
@@ -25,5 +35,5 @@ export default async function AdminLayout({
     accounts = [];
   }
 
-  return <AdminShell accounts={accounts}>{children}</AdminShell>;
+  return <AdminShell accounts={me.isOwner ? accounts : []} me={me}>{children}</AdminShell>;
 }

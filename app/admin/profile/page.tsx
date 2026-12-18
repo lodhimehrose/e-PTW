@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createAuthServerClient } from "@/lib/supabase/server";
-import { isAdminEmail } from "@/lib/auth";
+import { staffFor } from "@/lib/team";
 import { AdminProfileForm } from "./profile-form";
 
 export default async function AdminProfilePage() {
@@ -8,7 +8,7 @@ export default async function AdminProfilePage() {
   const {
     data: { user },
   } = await auth.auth.getUser();
-  if (!user || !isAdminEmail(user.email)) redirect("/admin/login");
+  if (!user || !(await staffFor(user))) redirect("/admin/login");
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
   return (
     <div className="space-y-6">

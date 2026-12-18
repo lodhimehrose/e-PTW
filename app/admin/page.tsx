@@ -9,7 +9,7 @@ import { createdAtBounds } from "@/lib/date-range";
 export default async function AdminDashboard({
   searchParams,
 }: {
-  searchParams: { from?: string; to?: string };
+  searchParams: { from?: string; to?: string; denied?: string };
 }) {
   const supabase = createServiceClient();
   const { start, end } = createdAtBounds(searchParams.from, searchParams.to);
@@ -53,6 +53,11 @@ export default async function AdminDashboard({
   return (
     <div className="space-y-6">
       <h1 className="border-l-4 border-sma-gold pl-4 text-3xl font-extrabold tracking-tight text-foreground">Dashboard</h1>
+      {searchParams.denied && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800">
+          Your role does not include that page. Ask the EHS officer if you need access.
+        </p>
+      )}
       <DateRangeFilter from={searchParams.from} to={searchParams.to} clearHref="/admin" />
       <div className="stagger grid gap-4 sm:grid-cols-3">
         <Card>
