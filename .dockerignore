@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+deploy/supabase/volumes/db/data
+deploy/supabase/volumes/storage
+npm-debug.log*
+.vercel

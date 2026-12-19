@@ -43,7 +43,7 @@ export type PdfSubmission = {
   workers?: Array<{ full_name: string; trade: string; emirates_id: string; eid_expiry: string; mobile?: string }>;
   vehicles?: Array<{ vehicle_type: string | null; plate_no: string | null; driver_name: string | null }>;
   tools?: Array<{ description: string | null; quantity: string | null; serial_id: string | null }>;
-  gateLogs?: Array<{ logged_on?: string; direction?: string; note?: string; created_at?: string }>;
+  gateLogs?: import("@/lib/forms/record").FormGateLog[];
   documentNames?: string[];
   approved?: Partial<FormApproval> & { adminName: string; signedAt: string; conditions?: string; qrDataUrl?: string };
   logoDataUrl?: string;
@@ -151,7 +151,7 @@ export function SubmissionPdf({ sub }: { sub: PdfSubmission }) {
         return <View key={field.key} style={{ width: "100%" }}><Table headers={["Tool / equipment", "Qty", "Serial / ID"]} widths={[50, 15, 35]} rows={(sub.tools ?? []).map((t) => [t.description || "", t.quantity || "", t.serial_id || ""])} /></View>;
       }
       if (field.key === "gateLog") {
-        return <View key={field.key} style={{ width: "100%" }}><Table headers={["When", "Direction", "Note"]} widths={[30, 20, 50]} rows={(sub.gateLogs ?? []).map((g) => [g.logged_on || g.created_at || "", g.direction || "", g.note || ""])} /></View>;
+        return <View key={field.key} style={{ width: "100%" }}><Table headers={["Date", "Time in", "Workers in", "Time out", "Workers out", "Guard"]} widths={[18, 14, 14, 14, 14, 26]} rows={(sub.gateLogs ?? []).map((g) => [String(g.date || ""), String(g.time_in || "").slice(0, 5), String(g.workers_in ?? ""), String(g.time_out || "").slice(0, 5), String(g.workers_out ?? ""), String(g.guard_name || "")])} /></View>;
       }
       return null;
     }

@@ -1,0 +1,83 @@
+# SMA e-Permit Portal — website only on your own server.
+# The database, logins and file storage stay on the existing Supabase cloud project.
+#
+# Start:    docker compose -f docker-compose.app-only.yml up -d --build
+# Stop:     docker compose -f docker-compose.app-only.yml down
+#
+# Settings are read from .env (copy .env.app-only.example to .env first). See DOCKER.md.
+
+name: sma-epermit-app
+
+services:
+  app:
+    container_name: epermit-app
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+        NEXT_PUBLIC_ADMIN_EMAIL: ${ADMIN_EMAIL}
+    image: sma-epermit/app:latest
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+      NEXT_PUBLIC_ADMIN_EMAIL: ${ADMIN_EMAIL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      CRON_SECRET: ${CRON_SECRET}
+      M365_TENANT_ID: ${M365_TENANT_ID:-}
+      M365_CLIENT_ID: ${M365_CLIENT_ID:-}
+      M365_CLIENT_SECRET: ${M365_CLIENT_SECRET:-}
+      M365_SENDER: ${M365_SENDER:-}
+      GMAIL_USER: ${GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-SMA e-Permit}
+
+  # Daily job (expiry reminders, status updates, clearing Deleted after 30 days) at 07:00 UAE.
+  cron:
+    container_name: epermit-cron
+    image: alpine:3.20
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      TZ: Asia/Dubai
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        apk add --no-cache curl tzdata >/dev/null
+        echo "0 7 * * * curl -fsS -H 'Authorization: Bearer $$CRON_SECRET' http://app:3000/api/cron/daily" > /etc/crontabs/root
+        exec crond -f -l 8
+
+  proxy:
+    container_name: epermit-proxy
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+      TLS_SETTING: ${TLS_SETTING:-}
+    volumes:
+      - ./deploy/caddy/Caddyfile.app-only:/etc/caddy/Caddyfile:ro
+      - ./deploy/caddy/certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

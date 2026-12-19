@@ -1,0 +1,16 @@
+# SMA e-Permit Portal — entry point for the website-only setup (database stays on Supabase cloud).
+# SITE_ADDRESS and TLS_SETTING come from .env (see DOCKER.md, "HTTPS").
+
+{$SITE_ADDRESS} {
+	{$TLS_SETTING}
+
+	encode zstd gzip
+
+	request_body {
+		max_size 60MB
+	}
+
+	reverse_proxy app:3000
+
+	header -server
+}

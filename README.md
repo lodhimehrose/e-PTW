@@ -1,5 +1,7 @@
 # SMA e-Permit Portal
 
+> **Running on your own server:** see [DOCKER.md](DOCKER.md) (Docker Compose — complete system or website only).
+
 Sharjah Maritime Academy (SMA) — contractor Gate Pass & Permit to Work (e-PTW).
 
 **Project folder:** `E:\e-PTW`  

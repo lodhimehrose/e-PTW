@@ -7,7 +7,7 @@ import { displayValue, ehsqClassification, otherText, type FormApproval } from "
 type Worker = { id?: string; full_name: string; trade: string; emirates_id: string; eid_expiry: string; mobile?: string };
 type Vehicle = { id?: string; vehicle_type: string | null; plate_no: string | null; driver_name: string | null };
 type Tool = { id?: string; description: string | null; quantity: string | null; serial_id: string | null };
-type GateLog = { id?: string; logged_on?: string; direction?: string; note?: string; created_at?: string };
+type GateLog = { id?: string; date?: string; time_in?: string | null; workers_in?: number | null; time_out?: string | null; workers_out?: number | null; guard_name?: string | null; created_at?: string };
 
 const text = displayValue;
 
@@ -122,7 +122,7 @@ export function OfficialFormView({
                   return <SimpleTable key={field.key} headers={["Item", "Qty", "Serial"]} rows={tools.map((item) => [item.description || "", item.quantity || "", item.serial_id || ""])} />;
                 }
                 if (field.type === "table" && field.key === "gateLog") {
-                  return <SimpleTable key={field.key} headers={["When", "Direction", "Note"]} rows={gateLogs.map((item) => [item.logged_on || item.created_at || "", item.direction || "", item.note || ""])} />;
+                  return <SimpleTable key={field.key} headers={["Date", "Time in", "Workers in", "Time out", "Workers out", "Guard"]} rows={gateLogs.map((g) => [String(g.date || ""), String(g.time_in || "").slice(0, 5), String(g.workers_in ?? ""), String(g.time_out || "").slice(0, 5), String(g.workers_out ?? ""), String(g.guard_name || "")])} />;
                 }
                 if (field.type === "checkboxGroup" || field.type === "radio") {
                   const picked = selectedKeys(fieldValue(field), field.options || []);

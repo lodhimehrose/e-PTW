@@ -6,7 +6,7 @@ type Row = Record<string, any>;
 export type FormWorker = { id?: string; full_name: string; trade: string; emirates_id: string; eid_expiry: string; mobile?: string };
 export type FormVehicle = { id?: string; vehicle_type: string | null; plate_no: string | null; driver_name: string | null };
 export type FormTool = { id?: string; description: string | null; quantity: string | null; serial_id: string | null };
-export type FormGateLog = { id?: string; logged_on?: string; direction?: string; note?: string; created_at?: string };
+export type FormGateLog = { id?: string; date?: string; time_in?: string | null; workers_in?: number | null; time_out?: string | null; workers_out?: number | null; guard_name?: string | null; created_at?: string };
 export type FormDocument = { id?: string; file_name: string | null; file_url: string; doc_type?: string };
 
 export type FormApproval = {
